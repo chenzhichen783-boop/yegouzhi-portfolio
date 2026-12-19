@@ -154,12 +154,9 @@ function spaceWhispers(t){
 $('retreat').onclick=()=>{if(target<.4)backInside();else walkTo(Math.max(0,Math.round(target/4)*4-4))}
 $('advance').onclick=()=>{walkTo(Math.min(end,Math.floor((target+.02)/4)*4+4))}
 const envelope=document.createElement('button')
-envelope.className='pin';envelope.setAttribute('aria-label','打开长椅上的信');envelope.hidden=true
+envelope.className='pin';envelope.setAttribute('aria-label','走进《假的烟》');envelope.hidden=true
 rail.append(envelope)
-function letterOpen(){
- if(memory!==-1)return
- storyStep=0;crownEnding=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;progress=0;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);say('点击画面，让烟先出现',3200);tone(220,2.2,.038)
-}
+function letterOpen(){openFalseSmoke()}
 envelope.onclick=letterOpen
 const covers=order.map((idx,j)=>{
  const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》')

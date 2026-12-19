@@ -127,6 +127,13 @@ function sound(on){
  $('sound').title=on?'关闭声音':'打开环境声';$('sound').setAttribute('aria-label',$('sound').title)
 }
 $('sound').onclick=()=>{sound(!playing);say(playing?'听听窗外':'声音已关',1500)}
+// All entrances to 《假的烟》 share one animation opener. This prevents the
+// footer/random reading route from bypassing the staged scene and opening text directly.
+function openFalseSmoke(){
+ if(memory!==-1||interiorSpace!=='main')return false
+ clearTimeout(focusTimer);storyStep=0;crownEnding=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
+ return true
+}
 function act(i){
  if(memory!==-1||interiorSpace!=='main')return;
  storyStep=0;crownEnding=false;crownEndAt=0;document.body.classList.remove('crown-ending');
@@ -165,9 +172,11 @@ function pick(kind){
  if(pool!==kind||!bag.length){pool=kind;bag=works.map((w,i)=>i).filter(i=>!kind||works[i].kind===kind)
  for(let i=bag.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
  if(bag[bag.length-1]===previous&&bag.length>1)bag.unshift(bag.pop())}
- read(bag.pop())
+ const i=bag.pop();if(i===4){openFalseSmoke();return}read(i)
 }
+function startFalseSmoke(){return openFalseSmoke()}
 function read(i){
+ if(i===4 && memory!==4){openFalseSmoke();return}
  let w=works[i];previous=i
  completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
  reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
