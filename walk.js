@@ -8,6 +8,23 @@ let completedWorks=new Set();
 try{completedWorks=new Set(JSON.parse(localStorage.getItem('yegouzhi-completed')||'[]').map(Number))}catch{}
 const view={x:0,y:0,z:0},goal={...view},drift={x:0,y:0},cursor={x:0,y:0},held=new Set(),pointers=new Map()
 const reader=$('reader'),help=$('help'),quote=$('quote'),cue=$('cue')
+// Stable slugs keep world progress intact when the works array is reordered.
+const worldWorkSlugs=['earth-crown','this-is-not-a-river','wild-rose','new-liver-tomorrow','false-smoke']
+const worldWorkMotifs={
+ 'earth-crown':['stone','fluorite','mountain','volcano','rain','crown'],
+ 'this-is-not-a-river':['rain','river','neon','road','fog'],
+ 'wild-rose':['rose','cloud','smoke','moon','body'],
+ 'new-liver-tomorrow':['wall','roof','moss','family','fire'],
+ 'false-smoke':['smoke','motorcycle','moon','mountain','dog-tail-grass']
+}
+function worldSlug(i){return worldWorkSlugs[i]||''}
+function worldDiscover(i,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.discover(slug,meta):null}
+function worldAdvance(i,beat,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.advance(slug,beat,meta):null}
+function worldComplete(i,meta={}){
+ const slug=worldSlug(i);if(!slug||!window.YegWorld)return null
+ const w=works[i]||{};
+ return YegWorld.complete(slug,{title:w.title,form:i===0||i===3||i===4?'poem':'essay',motifs:worldWorkMotifs[slug]||[],...meta})
+}
 function resize(){
  W=innerWidth;H=innerHeight;ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4200000/(W*H)));
  canvas.width=W*ratio;canvas.height=H*ratio;K=Math.max(Math.min(H/900,W/605),W/1900)
@@ -131,7 +148,7 @@ $('sound').onclick=()=>{sound(!playing);say(playing?'听听窗外':'声音已关
 // footer/random reading route from bypassing the staged scene and opening text directly.
 function openFalseSmoke(){
  if(memory!==-1||interiorSpace!=='main')return false
- clearTimeout(focusTimer);storyStep=0;crownEnding=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
+ worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;crownEnding=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
  return true
 }
 function act(i){
@@ -143,7 +160,7 @@ function act(i){
  radioBar();say(radio?'收音机开了':'收音机关了',1800);return
  }
  if(i===5){awake=!awake;tone(awake?294:220,.4,.06);tone(awake?392:196,.55,.03,master,.08);return}
- clearTimeout(focusTimer);memory=i;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;say()
+ worldDiscover(i,{entry:'room-pin',scene:'room'});clearTimeout(focusTimer);memory=i;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;say()
  let [x,y,z]=[[347,203,.505],[-73,-28,.705],[234,54,.56],[37,-72,.7]][i]
  move(x,y,z)
  if(i===1)makeFog()
@@ -178,6 +195,7 @@ function startFalseSmoke(){return openFalseSmoke()}
 function read(i){
  if(i===4 && memory!==4){openFalseSmoke();return}
  let w=works[i];previous=i
+ worldDiscover(i,{entry:outside?'terrace-cover':'direct-read',scene:outside?'terrace':'room'});
  completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
  reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
  $('text').replaceChildren(...w.body.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
@@ -201,7 +219,7 @@ function completionTraces(t){
  }
  g.restore()
 }
-quote.onclick=()=>{if(memory===0&&!crownEnding)return;pool='';bag=[];read(memory)}
+quote.onclick=()=>{if(memory===0&&!crownEnding)return;const i=memory;pool='';bag=[];worldComplete(i,{entry:outside?'terrace-story':'room-story',scene:outside?'terrace':'room',beat:storyStep});read(i)}
 document.querySelectorAll('[data-pool]').forEach(btn=>btn.onclick=()=>pick(btn.dataset.pool))
 $('next').onclick=()=>pick(pool)
 $('leave').onclick=()=>{reader.close();if(outside){exitStory();backInside()}else home()}
@@ -344,6 +362,7 @@ function touchMemory(x,y,first){
   }
  }
  tone([392,440,523,587,659,330,494][fan%7],1.65,.038)
+ worldAdvance(memory,storyStep,{scene:outside?'terrace':'room'});
  if(memory===2)for(let i=0;i<25;i++)drips.push({x,y,u:r(-140,140),v:r(-135,0),a:clock,c:choose(['#ffc895','#df6354','#fff2c7'])})
  }
  lastTouch={x,y}
