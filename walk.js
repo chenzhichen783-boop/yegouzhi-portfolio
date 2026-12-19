@@ -69,14 +69,17 @@ function say(msg='',duration=3900){
  if(msg)cueTimer=setTimeout(()=>cue.style.opacity=0,duration)
 }
 say(W<700?'左右拖动，点菱形靠近':'拖动画面环顾四周，点菱形靠近',7300)
+const registeredMain=window.YGSpace?.objectsIn?.('main-room','work-entry')||[];
+const registeredWork=work=>registeredMain.find(o=>o.work===work);
 const pins=[
- ['桌上的手稿','《地球的皇冠》',1160,697,.90,297,85],
- ['窗上的雾','《这不是一条河》',687,427,1.39,133,105],
- ['野蔷薇','《野蔷薇》',1010,522,1.85,80,88],
- ['天台','《新的肝脏会在明日长出》',898,360,6,108,110],
- ['收音机','听一段旧磁带',419,594,.95,108,74],
- ['摸摸猫','看它醒来',263,709,.86,130,78]
-].map(([name,title,x,y,d,w,h],i)=>{
+ ['桌上的手稿','《地球的皇冠》','earth-crown',1160,697,.90,297,85],
+ ['窗上的雾','《这不是一条河》','this-is-not-a-river',687,427,1.39,133,105],
+ ['野蔷薇','《野蔷薇》','wild-rose',1010,522,1.85,80,88],
+ ['天台','《新的肝脏会在明日长出》','new-liver-tomorrow',898,360,6,108,110],
+ ['收音机','听一段旧磁带',null,419,594,.95,108,74],
+ ['摸摸猫','看它醒来',null,263,709,.86,130,78]
+].map(([name,title,work,x,y,d,w,h],i)=>{
+ const reg=work&&registeredWork(work);if(reg){x=reg.x??x;y=reg.y??y;d=reg.d??d}
  let b=document.createElement('button');b.className='pin';b.setAttribute('aria-label',name+'，'+title);let label=document.createElement('span');label.innerHTML='<b>'+name+'</b><small>'+title+'</small>';b.append(label);$('pins').append(b)
  b.onclick=()=>act(i)
  return {b,label,x,y,d,w,h,index:i}
@@ -245,10 +248,12 @@ function pick(kind){
 function startFalseSmoke(){return openFalseSmoke()}
 function read(i){
  if(i===4 && memory!==4){openFalseSmoke();return}
- let w=works[i];previous=i
+ let w=works[i];previous=i;const exp=workExperience(i);
  worldDiscover(i,{entry:outside?'terrace-cover':'direct-read',scene:outside?'terrace':'room'});
+ reader.dataset.work=exp?.id||worldSlug(i);reader.style.setProperty('--reader-leading',String(exp?.typography?.lineHeight||2.16));
  reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
- $('text').replaceChildren(...w.body.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
+ const fullBody=exp?.fullText?.body||w.body;
+ $('text').replaceChildren(...fullBody.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
  $('next').textContent=pool==='诗歌'?'再读一首':'再读一篇'
  document.body.classList.add('reading');if(!reader.open)reader.showModal();reader.scrollTop=0;reader.querySelector('.close').focus({preventScroll:true})
 }
@@ -502,6 +507,14 @@ function memoryDraw(t){
  const stage=Math.min(workBeats(memory)-1,storyStep),fogAlpha=[.94,.70,.43,.23,.10,.04][stage],U=Math.min(W,H),cx=W*.5;
  const sky=['#132431','#1b303d','#162536','#101d2d','#09121d','#081018'][stage],ground=['#243744','#263b49','#162a3a','#0d1b2a','#08121d','#050b13'][stage];
  rect(grad(0,H,sky,ground,'#060b13'),0,0,W,H);
+ if(stage===0){
+  rect('#172934',W*.08,H*.14,W*.84,H*.64);rect('#0c1721',W*.13,H*.19,W*.74,H*.50);
+  line('#d3b28b77',2,W*.13,H*.19,W*.87,H*.19,W*.87,H*.69,W*.13,H*.69,W*.13,H*.19);
+  rect('#b3483b',W*.18,H*.25,W*.22,H*.055);rect('#e3b37e',W*.205,H*.268,W*.17,H*.018);
+  rect('#4a3637',W*.20,H*.59,W*.58,H*.08);rect('#c28a68',W*.23,H*.575,W*.51,H*.025);
+  for(let i=0;i<2;i++){let x=W*(.45+i*.07);line('#d9d0c0',1,x,H*.55,x+W*.025,H*.50);oval('#e9d6bd',x+W*.025,H*.50,3,2)}
+  oval('#c67e65',W*.65,H*.53,18,8);oval('#f2b18d',W*.655,H*.525,8,3);
+ }
  // 先保留一层纸雾，擦开的痕迹决定能看见多少远处。
  g.globalAlpha=phase*fogAlpha;g.drawImage(fog,0,0);g.globalAlpha=phase;
  const reveal=clamp(.18*stage+scratch*1.9,0,1);
@@ -597,6 +610,10 @@ function memoryDraw(t){
  rect(grad(0,H,sky,'#28344d','#080d18'),0,0,W,H);
  for(let i=0;i<95;i++){let xx=(i*97.3+t*(2+i%4))%W,yy=(i*43.7%H)*.58;oval(i%4?'#f4d7bd66':'#ffe8b2aa',xx,yy,1+(i%3),1+(i%3));}
  if(stage===0){
+  rect('#211a2b',W*.08,H*.18,W*.52,H*.52);rect('#5a3a46',W*.12,H*.22,W*.44,H*.44);
+  for(let i=0;i<4;i++){let x=W*(.16+i*.10),y=H*(.30+(i%2)*.14);rect('#332b3b',x,y,U*.10,U*.14);poly(i%2?'#b85c65':'#d58d75',x+U*.02,y+U*.03,x+U*.07,y+U*.02,x+U*.09,y+U*.10,x+U*.04,y+U*.12);}
+  local(W*.34,H*.70,-.05,()=>{poly('#a33e55',-U*.08,-U*.08,U*.06,-U*.08,U*.16,U*.25,-U*.18,U*.25);line('#efae97',U*.025,U*.02,U*.13,U*.13,U*.26);});
+  line('#d0a27766',2,W*.68,H*.18,W*.68,H*.60);line('#d0a27755',1,W*.80,H*.18,W*.80,H*.60);
   // 第一镜：公园还没有打开，只剩一轮被云遮住的月亮。
   glow(W*.68,H*.25,U*.22,'#e7a46a66');oval('#e7c48f',W*.68,H*.25,U*.11);
   for(let i=0;i<5;i++){let xx=W*(.18+i*.17),yy=H*(.28+.04*Math.sin(i));oval('#4a4a6288',xx,yy,U*(.11+.02*(i%2)),U*.035);}
@@ -641,12 +658,33 @@ function memoryDraw(t){
  const stage=Math.min(6,storyStep),horizon=H*.66,sky=['#101e2a','#204351','#311e36','#ad3725','#446678','#123549','#0c1627'][stage];
  rect(grad(0,H*.78,sky,'#182c3e','#050b16'),0,0,W,H);
  const R=Math.min(W,H),cx=W*.5,moonY=H*.31;
- for(let i=0;i<210;i++){let xx=(i*83.17%W),yy=(i*47.39%H)*.62;oval(i%5?'#ffedc185':'#fff5d9b8',xx,yy,1+(i%3)*.42,1+(i%3)*.42)}
+ // 入口先回到诗的现实起点。床、烟灰缸和窗不是装饰，它们把“皇冠”
+ // 从病中的身体里长出来，之后才让地质景观接管画面。
+ if(stage===0){
+  rect('#17232d',0,0,W,H);rect('#273742',0,H*.54,W,H*.46);
+  rect('#3e3037',W*.06,H*.57,W*.58,H*.22);rect('#98705e',W*.08,H*.55,W*.54,H*.035);
+  for(let i=0;i<5;i++)line('#d5a27e44',1,W*(.10+i*.10),H*.59,W*(.15+i*.10),H*.75);
+  rect('#0c1921',W*.70,H*.12,W*.23,H*.42);line('#e5b48188',2,W*.70,H*.12,W*.70,H*.54);line('#e5b48166',2,W*.815,H*.12,W*.815,H*.54);
+  poly('#17232d',W*.03,H*.05,W*.13,H*.05,W*.25,H*.54,W*.10,H*.54);
+  poly('#17232d',W*.97,H*.05,W*.87,H*.05,W*.75,H*.54,W*.90,H*.54);
+  local(W*.35,H*.62,-.03,()=>{oval('#101923',0,-R*.15,R*.055,R*.07);poly('#101923',-R*.06,-R*.08,R*.06,-R*.08,R*.16,R*.22,-R*.18,R*.22);line('#d9a07d',R*.026,-R*.01,R*.10,-R*.11,R*.18);});
+  oval('#33242b',W*.51,H*.68,R*.075,R*.035);oval('#d0a26e',W*.51,H*.674,R*.045,R*.018);oval('#f2d294',W*.51,H*.672,R*.008,R*.008);
+  for(let i=0;i<12;i++){let x=W*.50+Math.sin(i*1.8+tm*.3)*R*.025,y=H*.63-i*R*.012;g.globalAlpha=.18-i*.009;oval('#d7d2c7',x,y,R*(.008+i*.001),R*(.005+i*.001));}g.globalAlpha=1;
+  verseAt('我在床上咳嗽，',W*.32,H*.33,clamp(R*.035,18,29),'#e7d0b3',-.035,.9);
+ }else if(stage===1){
+  rect('#172a34',0,0,W,H);rect('#293c43',0,H*.57,W,H*.43);
+  rect('#111b24',W*.09,H*.16,W*.22,H*.40);rect('#bc8c66',W*.10,H*.17,W*.20,H*.38);rect('#d8ae78',W*.12,H*.19,W*.16,H*.34);
+  rect('#3d3030',W*.65,H*.58,W*.23,H*.12);rect('#d3a06c',W*.68,H*.55,W*.16,H*.035);oval('#3a2d2b',W*.76,H*.52,R*.062,R*.028);oval('#d9b36d',W*.76,H*.515,R*.032,R*.014);
+  for(let i=0;i<5;i++){let x=W*(.25+i*.11),y=H*(.35+(i%2)*.05);line('#6d9690',1.2,x,y,x+W*.05,y-H*.06);oval('#c6d79b',x+W*.05,y-H*.06,4,3);}
+  verseAt('你说你是一块石头，',W*.34,H*.29,clamp(R*.035,18,29),'#d9e2d0',-.04,.9);
+ }else{
+  for(let i=0;i<210;i++){let xx=(i*83.17%W),yy=(i*47.39%H)*.62;oval(i%5?'#ffedc185':'#fff5d9b8',xx,yy,1+(i%3)*.42,1+(i%3)*.42)}
+ }
  if(stage<5){glow(cx,moonY,R*.38,stage===4?'#a7c0b599':'#ffb66d6e');oval(stage===0?'#eb7348':stage===4?'#a4b2af':'#ffe2a0',cx,moonY,R*(stage===0?.22:.185));}else{glow(cx,moonY,R*.36,'#fdc06a55');oval('#f6c778',cx,moonY,R*.16)}
  const ridge=(base,amp,col,shift)=>{let pts=[0,H];for(let xx=0;xx<=W+4;xx+=4){let n=xx/W*9+shift;pts.push(xx,base-amp*(.48+.30*Math.sin(n)+.18*Math.sin(n*2.35)+.07*Math.cos(n*5.2)))}pts.push(W,H);poly(col,...pts)};
  const count=stage===0?3:6;for(let j=0;j<count;j++){let grow=stage===1?clamp((clock-openAt-.3)/1.5,0,1):1;ridge(horizon+R*.035*j,R*(.08+j*.028)*grow,['#728990','#466478','#284859','#1f3b47','#122d38','#101f28'][j],1.4+j*.7)}
  const y=H*.64,top=horizon-R*.18;
- if(stage<=1){let s=stage===0?1:clamp((clock-openAt-.25)/1.2,0,1);local(cx,y-R*.02,0,()=>{g.scale(R*.0012*s,R*.0012*s);let v=[[-125,-11],[-62,-115],[31,-128],[116,-47],[96,62],[22,128],[-74,91]];for(let k=0;k<7;k++){let A=v[k],B=v[(k+1)%7];poly(['#345563','#8aaca4','#f5dd9e','#bb6845','#544057','#27354c','#1e3042'][k],...A,...B,12,6);line('#fff3b84a',1,...A,...B,12,6)}});glow(cx,y,R*.18,'#f4c87655');}
+ if(stage>=2){let s=clamp((clock-openAt-.25)/1.2,0,1);local(cx,y-R*.02,0,()=>{g.scale(R*.0012*s,R*.0012*s);let v=[[-125,-11],[-62,-115],[31,-128],[116,-47],[96,62],[22,128],[-74,91]];for(let k=0;k<7;k++){let A=v[k],B=v[(k+1)%7];poly(['#345563','#8aaca4','#f5dd9e','#bb6845','#544057','#27354c','#1e3042'][k],...A,...B,12,6);line('#fff3b84a',1,...A,...B,12,6)}});glow(cx,y,R*.18,'#f4c87655');}
  if(stage>=2){let vul=clamp((clock-openAt-.25)/1.25,0,1),L=R*(.24+.10*vul),Y=R*(.24+.20*vul);glow(cx,top,R*.28,'#ffaf4477');poly('#f1bd76',cx-L,y,cx-L*.68,y-Y*.18,cx-L*.48,y-Y*.22,cx-L*.22,y-Y*.81,cx+L*.1,y-Y,cx-L*.11,y-Y*.45,cx-L*.12,y-Y*.2);poly('#56363b',cx+L*.1,y-Y,cx+L*.49,y-Y*.37,cx+L*.59,y-Y*.28,cx+L,y,cx+L*.26,y-Y*.18);for(let i=0;i<(stage>=3?146:18);i++){let u=(clock*.36+i*.681)%1,dx=R*.024*Math.sin(i*3)*u*8,dy=R*(-u*.75+u*u*.88)*(.35+(i%9)/12);line(i%3?'#ffc85a':'#f66c36',.6+(i%4)*.35,cx+dx,top+dy,cx+dx*.95,top+dy+.5)}for(let i=0;i<8;i++){let by=top-R*(.08+.06*i);oval(i%2?'#d77a60':'#f4bc78',cx+Math.sin(i*3.7+clock*.16)*R*(.05+.02*i),by,R*(.018+.008*(i%3)),R*(.035+.01*(i%4)));}}
  if(stage===4){for(let i=0;i<360;i++){let u=(clock*(.45+i%5*.13)+i*.647)%1,xx=(i*151.59+W-u*95)%W;line('#d6ebec88',1,xx,H*u,xx-3,H*u+18)}glow(cx+R*.18,H*.46,R*.13,'#ffda8b88');}
  if(stage>=5){let u=stage===6?1:clamp((clock-openAt-.25)/1.2,0,1),a=R*.246;for(let j=0;j<9;j++){let rr=a+j*2;g.beginPath();g.ellipse(cx,moonY,rr,rr*.51,-.24,-Math.PI*.4,-Math.PI*.4+tau*u);g.strokeStyle=['#fcd189c0','#efd18d99','#c9765b99'][j%3];g.lineWidth=1.2;g.stroke()}for(let i=0;i<Math.floor(45*u);i++){let q=i/45*tau-Math.PI*.4,xx=cx+a*Math.cos(q),yy=moonY+a*.51*Math.sin(q);poly('#f6ce8c',xx-5,yy,xx,yy-5-(i%7),xx+6,yy);}let fx=cx-R*.25,fy=H*.64;local(fx,fy,-.07,()=>{oval('#171b2a',0,-R*.17,R*.055,R*.075);poly('#171b2a',-R*.045,-R*.10,R*.05,-R*.10,R*.13,R*.16,-R*.17,R*.17);line('#d49372',R*.035,-R*.03,R*.03,-R*.16,R*.20);line('#d49372',R*.035,R*.03,R*.16,R*.20,R*.03)});}
@@ -674,6 +712,13 @@ function memoryDraw(t){
  // 不再只是漂浮的点，而是把人物、月亮、旧磁带和狗尾巴草串成一条叙事线。
  const sky=['#171b2b','#282238','#493047','#8d493b','#111726','#080d18'][stage];
  rect(grad(0,H,sky,'#111827','#070c15'),0,0,W,H);
+ if(stage===0){
+  rect('#202735',W*.08,H*.16,W*.84,H*.47);rect('#0b131e',W*.14,H*.21,W*.72,H*.34);line('#d3b48966',2,W*.14,H*.21,W*.86,H*.21,W*.86,H*.55,W*.14,H*.55,W*.14,H*.21);
+  rect('#3b3034',W*.18,H*.61,W*.64,H*.08);rect('#b67a59',W*.20,H*.59,W*.58,H*.025);
+  rect('#7c4f4b',W*.22,H*.47,W*.14,H*.09);rect('#c18762',W*.235,H*.49,W*.11,H*.05);line('#593b40',1,W*.25,H*.51,W*.32,H*.51);
+  for(let i=0;i<5;i++)line('#627456',2,W*.57+i*W*.012,H*.59,W*.54+i*W*.02,H*.48-(i%2)*10);
+  oval('#b78462',W*.72,H*.57,26,7);rect('#d1a278',W*.715,H*.53,12,16);
+ }
  const moonX=W*(.72-.06*stage),moonY=H*(.24+.025*stage);
  glow(moonX,moonY,U*(.18+.018*stage),'#efc08366');oval('#f5d79a',moonX,moonY,U*.075);
  // 远景山脉分三层缓慢漂移，制造纸片景深。
@@ -709,6 +754,11 @@ function memoryDraw(t){
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
  const sky=['#241824','#342331','#3a2531','#672f2b','#101827'][stage];
  rect(grad(0,H,sky,'#6d3d3b','#0b111d'),0,0,W,H);
+ if(stage===0){
+  rect('#8e5548',W*.08,H*.28,W*.84,H*.38);rect('#3b2930',W*.12,H*.32,W*.76,H*.30);
+  for(let i=0;i<5;i++){let x=W*(.20+i*.13),y=H*(.39+(i%2)*.05);line('#e0ad7c88',1,x,y,x+W*.08,y+H*.08);line('#e0ad7c66',1,x+W*.08,y+H*.08,x+W*.15,y-H*.01);oval('#e9bd86',x,y,4,4);}
+  rect('#b37858',W*.22,H*.70,W*.56,H*.035);rect('#e1a56f',W*.28,H*.67,W*.44,H*.018);
+ }
  for(let i=0;i<80;i++){let xx=(i*91.2+t*(2+i%3))%W,yy=(i*37.9%H)*.68;oval(i%5?'#f2c19a55':'#ffd9a177',xx,yy,1.2,1.2);}
  // 远景天台始终保留，镜头内容在它前面生长。
  for(let i=0;i<7;i++){let yy=H*(.35+i*.045),x=W*.1+i*W*.12;line('#d68d6b55',1,x,yy,x+W*.18,yy);}
