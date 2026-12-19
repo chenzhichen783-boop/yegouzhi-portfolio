@@ -314,6 +314,11 @@ function touchMemory(x,y,first){
   }else{
    crownEnding=true;crownEndAt=clock;quote.hidden=false;quote.querySelector('span').textContent='于是我成为了你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
   }
+ }else if(memory===4){
+  storyStep=Math.min(4,storyStep+1);progress=Math.min(1,storyStep/4);
+  if(storyStep<4)say('点击画面继续',2800);
+  else {quote.hidden=false;quote.querySelector('span').textContent='假的烟';quote.querySelector('small').textContent='点击进入完整原文';say('点击文字，进入完整原文',2600)}
+  tone([220,277,330,392,494][storyStep],1.4,.035);
  }else{
   storyStep=Math.min(4,storyStep+1);progress=Math.min(1,storyStep/4);
   const prompts={
@@ -493,7 +498,22 @@ function memoryDraw(t){
   else verseAt('于是环绕的山脉就成为了地球的皇冠',W*.50,H*.30,f*.68,'#f7d89c',-.01,.94);
   verse(stage<6?'点击画面继续':'点击画面，让画面归于黑暗',cx,H*.91,14,'#f3d9adcc');
  }else{let fade=clamp((clock-crownEndAt)/1.1,0,1);rect('rgba(3,4,8,'+fade+')',0,0,W,H);}
- }else{
+ }else if(memory===4){
+ const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
+ const sky=['#171b2b','#282238','#493047','#8d493b','#111726'][stage];
+ rect(grad(0,H,sky,'#111827','#070c15'),0,0,W,H);
+ const moonX=W*(.72-.06*stage),moonY=H*(.24+.025*stage);glow(moonX,moonY,U*.18,'#efc08366');oval('#f5d79a',moonX,moonY,U*.075);
+ for(let j=0;j<4;j++){let base=H*(.58+j*.055),pts=[0,H];for(let x=0;x<=W;x+=6)pts.push(x,base-U*(.06+j*.018)*(Math.sin(x/W*8+j)+.5*Math.sin(x/W*19+j*2)));pts.push(W,H);poly(['#3d4554','#303746','#222b3b','#182131'][j],...pts)}
+ if(stage>=1)for(let i=0;i<18;i++){let x=W*(.1+(i%9)*.1)+Math.sin(tm*.18+i)*7,y=H*(.44+(i%3)*.035);oval('#a7a0a078',x,y,U*(.035+(i%3)*.008),U*.012)}
+ local(W*.31,H*.78,-.05,()=>{oval('#111522',0,-U*.14,U*.045,U*.06);poly('#101522',-U*.07,-U*.08,U*.06,-U*.08,U*.18,U*.2,-U*.2,U*.2);line('#d59070',2,U*.035,-U*.01,U*.18,U*.14,U*.23)});
+ for(let i=0;i<14;i++){let q=(tm*.16+i*.37)%1,x=W*.39+Math.sin(q*8+i)*U*.025+q*U*.16,y=H*.69-q*U*.38;g.globalAlpha=(1-q)*.24;oval('#d3c5bc',x,y,U*(.018+.012*q),U*(.010+.008*q),q*2)}g.globalAlpha=1;
+ if(stage===0)verseAt('骑摩托的男人不会跳舞，',W*.38,H*.43,U*.035,'#e5c5a6',-.03,.9);
+ if(stage===1)verseAt('他嘴里叼着一支不会熄灭的烟，',W*.52,H*.38,U*.031,'#e4c8b0',.02,.88);
+ if(stage===2){verseAt('那支烟把云推向月亮，',W*.38,H*.34,U*.034,'#e0c6ae',-.03,.9);verseAt('像一座迟到的山。',W*.68,H*.48,U*.033,'#d9b7a1',.03,.84)}
+ if(stage===3)verseAt('如果它不会熄灭，',W*.32,H*.39,U*.035,'#efc79b',-.03,.9);
+ if(stage===4)verseAt('那一定是一根假的烟。',W*.51,H*.42,U*.037,'#f1d19d',.01,.94);
+ if(stage<4)verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
+}else{
  // 新的肝脏会在明日长出：屋顶、身体、火光和器官逐层靠近。
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
  const sky=['#241824','#342331','#3a2531','#672f2b','#101827'][stage];

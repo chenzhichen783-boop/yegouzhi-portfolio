@@ -156,7 +156,10 @@ $('advance').onclick=()=>{walkTo(Math.min(end,Math.floor((target+.02)/4)*4+4))}
 const envelope=document.createElement('button')
 envelope.className='pin';envelope.setAttribute('aria-label','打开长椅上的信');envelope.hidden=true
 rail.append(envelope)
-function letterOpen(){pool='';bag=[];read(4)}
+function letterOpen(){
+ if(memory!==-1)return
+ storyStep=0;crownEnding=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;progress=0;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);say('点击画面，让烟先出现',3200);tone(220,2.2,.038)
+}
 envelope.onclick=letterOpen
 const covers=order.map((idx,j)=>{
  const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》')
@@ -230,6 +233,8 @@ function terrace(t){
  Object.assign(b.style,{left:l+'px',top:u+'px',width:w+'px',height:h+'px',zIndex:5-j})
  }
  for(let i=0;i<26;i++){let a=t*.27+i*1.55,x=vx+Math.sin(a*.56+i)*L*.55,y=vy+Math.cos(a*.82+i)*L*.27;oval('#ffe9ad99',x,y,1.2,1.2)}
+ // Six corridor bays. The last two are intentionally empty placeholders for future works.
+ for(let j=5;j>=4;j--){const d=4*j+3.35-z;if(d<.56)continue;let [X,Y]=P(1.13,.17,d),w=f*1.28/d,h=w*1.5,l=X-w/2,u=Y-h/2;rect('#241e2a',l-w*.04,u-w*.04,w*1.08,h+w*.09);rect('#d6b178',l,u,w,h);rect('#503d45',l+w*.08,u+h*.34,w*.84,h*.22);if(w>55)letter('下一篇作品',X,u+h*.63,Math.max(11,Math.min(18,w*.055)),'#eed6a1')}
  envelope.hidden=z<13.1
  if(z>12){
  let d=21-z
