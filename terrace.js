@@ -159,7 +159,7 @@ rail.append(envelope)
 function letterOpen(){openFalseSmoke()}
 envelope.onclick=letterOpen
 const covers=order.map((idx,j)=>{
- const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》')
+ const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》');b.innerHTML='<span class="cover-title">'+works[idx].title+'</span>'
  b.onclick=()=>{if(Math.abs(j*4-along)>2.4){walkTo(j*4);turn=0}else act(idx)}
  mount.append(b);return b
 })
@@ -225,13 +225,13 @@ function terrace(t){
  rect('#f0cf92',l-w*.013,u-w*.014,w*1.026,h+w*.028)
  g.drawImage(prints[idx],l,u,w,h)
  rect('#25182655',l,u,w*.024,h)
- if(w>58&&u+h<H*.86) letter(works[idx].title,X,u+h+Math.max(18,w*.045),Math.max(12,Math.min(20,w*.058)),'#f4dfae')
+
  b.hidden=l>W||l+w<0||w<42||u>H
  Object.assign(b.style,{left:l+'px',top:u+'px',width:w+'px',height:h+'px',zIndex:5-j})
  }
  for(let i=0;i<26;i++){let a=t*.27+i*1.55,x=vx+Math.sin(a*.56+i)*L*.55,y=vy+Math.cos(a*.82+i)*L*.27;oval('#ffe9ad99',x,y,1.2,1.2)}
  // Six corridor bays. The last two are intentionally empty placeholders for future works.
- for(let j=5;j>=4;j--){const d=4*j+3.35-z;if(d<.56)continue;let [X,Y]=P(1.13,.17,d),w=f*1.28/d,h=w*1.5,l=X-w/2,u=Y-h/2;rect('#241e2a',l-w*.04,u-w*.04,w*1.08,h+w*.09);rect('#d6b178',l,u,w,h);rect('#503d45',l+w*.08,u+h*.34,w*.84,h*.22);if(w>55)letter('下一篇作品',X,u+h*.63,Math.max(11,Math.min(18,w*.055)),'#eed6a1')}
+ for(let j=5;j>=4;j--){const d=4*j+3.35-z;if(d<.56)continue;let [X,Y]=P(1.13,.17,d),w=f*1.28/d,h=w*1.5,l=X-w/2,u=Y-h/2;rect('#241e2a',l-w*.04,u-w*.04,w*1.08,h+w*.09);rect('#d6b178',l,u,w,h);rect('#503d45',l+w*.08,u+h*.34,w*.84,h*.22)}
  envelope.hidden=z<13.1
  if(z>12){
  let d=21-z
