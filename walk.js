@@ -9,8 +9,11 @@ try{completedWorks=new Set(JSON.parse(localStorage.getItem('yegouzhi-completed')
 const view={x:0,y:0,z:0},goal={...view},drift={x:0,y:0},cursor={x:0,y:0},held=new Set(),pointers=new Map()
 const reader=$('reader'),help=$('help'),quote=$('quote'),cue=$('cue')
 // Stable slugs keep world progress intact when the works array is reordered.
-const worldWorkSlugs=['earth-crown','this-is-not-a-river','wild-rose','new-liver-tomorrow','false-smoke']
-const worldWorkMotifs={
+// The registry is the preferred source. The fallback keeps older cached builds
+// readable while the public site rolls forward.
+const registry=window.YGRegistry||null
+const worldWorkSlugs=registry?registry.all().sort((a,b)=>a.legacyIndex-b.legacyIndex).map(w=>w.id):['earth-crown','this-is-not-a-river','wild-rose','new-liver-tomorrow','false-smoke']
+const worldWorkMotifs=registry?Object.fromEntries(registry.all().map(w=>[w.id,w.motifs])):{
  'earth-crown':['stone','fluorite','mountain','volcano','rain','crown'],
  'this-is-not-a-river':['rain','river','neon','road','fog'],
  'wild-rose':['rose','cloud','smoke','moon','body'],
@@ -22,7 +25,7 @@ function worldDiscover(i,meta={}){const slug=worldSlug(i);return slug&&window.Ye
 function worldAdvance(i,beat,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.advance(slug,beat,meta):null}
 function worldComplete(i,meta={}){
  const slug=worldSlug(i);if(!slug||!window.YegWorld)return null
- const w=works[i]||{};
+ const w=(registry&&registry.get(i))||works[i]||{};
  // A work becomes complete only after the reader explicitly opens the full text.
  // Keep the legacy trace in sync here so the room changes at the same moment.
  completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
