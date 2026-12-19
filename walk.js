@@ -45,7 +45,8 @@ function worldComplete(i,meta={}){
  // A work becomes complete only after the reader explicitly opens the full text.
  // Keep the legacy trace in sync here so the room changes at the same moment.
  completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
- return YegWorld.complete(slug,{title:w.title,form:i===0||i===3||i===4?'poem':'essay',motifs:worldWorkMotifs[slug]||[],echoKind:i===0?'earth-crown-mineral':'completed-work',...meta})
+ const exp=workExperience(i);
+ return YegWorld.complete(slug,{title:w.title||exp?.title,form:exp?.kind||((i===0||i===3||i===4)?'poem':'essay'),motifs:worldWorkMotifs[slug]||exp?.motifs||[],echoKind:exp?.echo?.kind||(i===0?'earth-crown-mineral':'completed-work'),...meta})
 }
 function resize(){
  W=innerWidth;H=innerHeight;ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4200000/(W*H)));
@@ -84,6 +85,24 @@ const pins=[
  b.onclick=()=>act(i)
  return {b,label,x,y,d,w,h,index:i}
 })
+
+// New confirmed works are discoverable objects in the room as soon as their
+// content manifest is published. They use their stable slug instead of relying
+// on the old five-work index, so adding another work does not move old pins.
+const extraWorkPins=[
+ ['门边的旧摇铃','disguised-as-human-animal','伪装成人类的动物',1430,308,1.08,120,120],
+ ['砖缝里的地衣','lichen','地衣',-705,335,1.08,125,120],
+ ['没有窗的墙','smoke-ashes-rekindle','把所有的烟都熄灭了',1280,492,1.10,130,120],
+ ['没有标签的档案盒','no-longer-sad-dream-remnant','我终于不再悲哀',-540,454,1.08,130,120]
+].map(([name,slug,title,x,y,d,w,h])=>{
+ const index=worldWorkSlugs.indexOf(slug);
+ const b=document.createElement('button');b.className='pin extra work-pin';
+ b.setAttribute('aria-label','走进《'+title+'》');
+ const label=document.createElement('span');label.innerHTML='<b>'+name+'</b><small>《'+title+'》</small>';b.append(label);$('pins').append(b);
+ b.onclick=()=>{if(index>=0)openWorkIndex(index)};
+ return {b,label,x,y,d,w,h,index,slug};
+}).filter(item=>item.index>=0);
+pins.push(...extraWorkPins);
 // Thresholds into the rooms painted at the edges of the main composition.
 // They are deliberately small and quiet so discovery still belongs to the
 // visitor, while keyboard and touch users have the same route as mouse users.
@@ -205,6 +224,22 @@ function openFalseSmoke(){
  worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent=workStage(4,0)?.text||'骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
  return true
 }
+// Start a manifest-backed work that is newer than the original five. Keeping
+// this setup separate leaves the established room works and their animations
+// untouched while making the room extensible.
+function openWorkIndex(i){
+ if(i<5){act(i);return}
+ if(memory!==-1||interiorSpace!=='main')return;
+ const exp=workExperience(i);if(!exp)return;
+ storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;
+ worldDiscover(i,{entry:'room-pin',scene:exp.entry?.scene||'room'});clearTimeout(focusTimer);
+ memory=i;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;say();
+ const views=[[ -370,20,.64 ],[ 30,45,.62 ],[ 230,-18,.66 ],[ -80,-54,.68 ]];
+ const v=views[(i-5)%views.length];move(v[0],v[1],v[2]);document.body.classList.add('inStory');
+ const first=exp.stages?.[0]?.text||exp.title;quote.querySelector('span').textContent=first;
+ quote.querySelector('small').textContent='读《'+exp.title+'》';quote.hidden=true;
+ tone([392,330,261,220][(i-5)%4],2.2,.043);
+}
 function act(i){
  if(memory!==-1||interiorSpace!=='main')return;
  storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;document.body.classList.remove('crown-ending');
@@ -248,11 +283,11 @@ function pick(kind){
 function startFalseSmoke(){return openFalseSmoke()}
 function read(i){
  if(i===4 && memory!==4){openFalseSmoke();return}
- let w=works[i];previous=i;const exp=workExperience(i);
- worldDiscover(i,{entry:outside?'terrace-cover':'direct-read',scene:outside?'terrace':'room'});
+ const exp=workExperience(i), w=works[i]||exp||registry?.get(i)||{};previous=i;
+ worldDiscover(i,{entry:outside?'terrace-cover':'direct-read',scene:exp?.entry?.scene|| (outside?'terrace':'room')});
  reader.dataset.work=exp?.id||worldSlug(i);reader.style.setProperty('--reader-leading',String(exp?.typography?.lineHeight||2.16));
- reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
- const fullBody=exp?.fullText?.body||w.body;
+ reader.querySelector('h2').textContent=w.title||exp?.title||'未命名作品';reader.querySelector('.cap').textContent='野狗智　 /　 '+(w.kind||exp?.kind||'作品')
+ const fullBody=exp?.fullText?.body||w.body||'';
  $('text').replaceChildren(...fullBody.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
  $('next').textContent=pool==='诗歌'?'再读一首':'再读一篇'
  document.body.classList.add('reading');if(!reader.open)reader.showModal();reader.scrollTop=0;reader.querySelector('.close').focus({preventScroll:true})
@@ -281,7 +316,23 @@ function completionTraces(t){
  if(completedWorks.has(3)){
   let x=W*.48,y=H*.77;g.globalAlpha=a*.7;glow(x,y,U*.045,'#e98468');oval('#f2b877',x,y,U*.012);g.globalAlpha=a*.35;line('#e98468',1,x-U*.03,y,x+U*.03,y);line('#e98468',1,x,y-U*.022,x,y+U*.022)
  }
- g.restore()
+ if(completedWorks.has(4)){
+  const x=W*.25,y=H*.74;
+  g.globalAlpha=a*.45;line('#9a9165',1,x,y,x-U*.018,y-U*.075);line('#9a9165',1,x+U*.012,y,x+U*.035,y-U*.09);
+  g.globalAlpha=a*.72;oval('#b6a468',x+U*.035,y-U*.092,U*.008,U*.022,-.25);oval('#8a9d62',x-U*.018,y-U*.075,U*.007,U*.019,.22);g.globalAlpha=1;
+ }
+ // New works leave distinct but quiet traces in the room after their full text
+ // is opened. They use the same physical canvas layer as the original echoes.
+ const extraEchoes=[['lichen','#9dbd9c'],['smoke-ashes-rekindle','#80b5c0'],['disguised-as-human-animal','#d49b72'],['no-longer-sad-dream-remnant','#b59bb6']];
+ extraEchoes.forEach(([slug,color],n)=>{
+  const idx=worldWorkSlugs.indexOf(slug);if(!completedWorks.has(idx))return;
+  const x=W*(.18+n*.21),y=H*(.77-.04*(n%2));g.globalAlpha=a*.55;
+  if(n===0){for(let j=0;j<5;j++){line(color,1,x+j*U*.012,y,x+j*U*.008,y-U*(.04+.012*(j%2)));oval(color,x+j*U*.012,y-U*(.045+.012*(j%2)),U*.005,U*.009)}}
+  else if(n===1){for(let j=0;j<4;j++){const q=t*.16+j*.9;line(color,.8,x,y,x+Math.cos(q)*U*.055,y-U*.04+Math.sin(q)*U*.02)}}
+  else if(n===2){for(let j=0;j<4;j++){const q=t*.2+j*1.4;oval(color,x+Math.cos(q)*U*.06,y-U*.05+Math.sin(q)*U*.02,2.4,1.6,q)}}
+  else {g.beginPath();g.ellipse(x,y-U*.05,U*.04,U*.012,-.2+t*.03,0,tau);g.strokeStyle=color;g.lineWidth=1;g.stroke()}
+ });
+ g.globalAlpha=1;g.restore()
 }
 quote.onclick=()=>{
  if(memory===0&&(!crownEnding||!crownFinalVisible))return;
@@ -344,7 +395,7 @@ canvas.onpointerup=e=>{
   if(p&&p.hotspot)inspectInteriorObject(p)
   return
  }
- let x=e.clientX,y=e.clientY,p=hit(x,y);if(p){if(p.hotspot)inspectInteriorObject(p);else if(p.key)enterInteriorSpace(p);else act(p.index);return}
+ let x=e.clientX,y=e.clientY,p=hit(x,y);if(p){if(p.hotspot)inspectInteriorObject(p);else if(p.key)enterInteriorSpace(p);else if(p.slug)openWorkIndex(p.index);else act(p.index);return}
  let f=(1-view.z*.75)/K;
  move(view.x+(x-W/2)*f*.74,view.y+(y-H/2)*f*.55,Math.min(.715,view.z+.225))
 }
@@ -363,11 +414,11 @@ addEventListener('keydown',e=>{
  }
  if(memory!==-1&&e.target===document.body&&(e.code==='Space'||e.code==='Enter')){
   e.preventDefault();
-  if(crownEnding)quote.click();
-  else touchMemory(W*.5,H*.5,true);
+  if(!quote.hidden){quote.click();return}
+  if(crownEnding||storyEndAt)return;
+  touchMemory(W*.5,H*.5,true);
   return
  }
- if(e.code==='Enter'&&memory!==-1&&e.target===document.body&&!quote.hidden){quote.click();return}
  if(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
  e.preventDefault();held.add(e.code);if(memory!==-1)home()}
 })
@@ -417,6 +468,7 @@ function makeFog(){
  f.globalCompositeOperation='destination-out'
 }
 function touchMemory(x,y,first){
+ if(first&&memory!==0&&storyEndAt)return;
  finger={x,y};handAt=clock
  if(memory===1&&fog){
  let f=fog.getContext('2d');let R=clamp(W*.062,38,83)
@@ -436,7 +488,7 @@ function touchMemory(x,y,first){
   }else{
    // Let the last mountain frame collapse into a real black field first. The
    // final line is revealed by the render loop only after the fade completes.
-   crownEnding=true;crownFinalVisible=false;crownEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='于是我成为了你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
+   crownEnding=true;crownFinalVisible=false;crownEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='我是你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
   }
  }else if(memory===4){
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
@@ -691,8 +743,7 @@ function memoryDraw(t){
  const lines=['你说你是一块石头，','一块不会说话的石头，一块光秃秃的萤石','从一块石头变成了一座山，','地壳运动，引来了火山的喷发，','我独自淋了一场两百万年的暴雨','你凑近我，将手环绕在我的脖颈，','“于是环绕的山脉就成为了地球的皇冠”'];
  if(!crownEnding){
   let f=clamp(R*.036,18,30);
-  if(stage===0)verseAt('我在床上咳嗽，',W*.32,H*.33,f*.86,'#e7d0b3',-.035,.9);
-  else if(stage===1){verseAt('一块不会说话的石头，',W*.28,H*.47,f*.72,'#d9e2d0',-.04,.86);verseAt('一块光秃秃的萤石',W*.72,H*.57,f*.68,'#f2c886',.03,.9)}
+  if(stage===1){verseAt('一块不会说话的石头，',W*.28,H*.47,f*.72,'#d9e2d0',-.04,.86);verseAt('一块光秃秃的萤石',W*.72,H*.57,f*.68,'#f2c886',.03,.9)}
   else if(stage===2)verseAt('从一块石头变成了一座山，',W*.53,H*.49,f*.82,'#f4c88f',-.02,.92);
   else if(stage===3){verseAt('地壳运动，',W*.25,H*.34,f*.78,'#f4b36e',-.05,.9);verseAt('引来了火山的喷发，',W*.74,H*.43,f*.76,'#f8d09a',.04,.86)}
   else if(stage===4){verseAt('我独自淋了一场',W*.28,H*.31,f*.78,'#cfe0df',-.04,.86);verseAt('两百万年的暴雨',W*.73,H*.42,f*.8,'#dce9df',.03,.9)}
@@ -749,7 +800,7 @@ function memoryDraw(t){
   verseAt('嘴里总是叼着一根狗尾巴草。',W*.68,H*.53,U*.029,'#d6c3ac',.03,.86);
  }
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
-}else{
+}else if(memory===3){
  // 新的肝脏会在明日长出：屋顶、身体、火光和器官逐层靠近。
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
  const sky=['#241824','#342331','#3a2531','#672f2b','#101827'][stage];
@@ -794,22 +845,69 @@ function memoryDraw(t){
   verseAt('新的肝脏会在明日长出。',W*.50,H*.40,U*.035,'#efc7ad',.01,.92);
  }
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
+}else{
+ // Generic layered renderer for newly added works. The content manifest supplies
+ // the sentence and visual description while this shared stage keeps the same
+ // three-plane language, click rhythm, and non-photoreal literary atmosphere.
+ const exp=workExperience(memory), stages=exp?.stages||[], stage=Math.min(Math.max(storyStep,0),Math.max(0,stages.length-1));
+ const U=Math.min(W,H),cx=W*.5, id=exp?.id||worldSlug(memory);
+ const palettes={
+  'disguised-as-human-animal':['#243e48','#7f6d67','#121a20','#d99b72'],
+  'lichen':['#1f3435','#66756d','#111a1b','#b7c998'],
+  'smoke-ashes-rekindle':['#203e4b','#7c655e','#0b1318','#82b5bd'],
+  'no-longer-sad-dream-remnant':['#20263a','#6f5e70','#0b111b','#b9a0b0']
+ };
+ const pal=palettes[id]||['#273840','#687477','#101820','#d6ad83'];
+ rect(grad(0,H,pal[0],pal[1],pal[2]),0,0,W,H);
+ // Background plane: a slow horizon or star field establishes distance.
+ g.globalAlpha=.62;for(let i=0;i<28;i++){
+  const x=(i*97.3+t*(id==='lichen'?-1.2:.55))%W,y=H*(.12+(i%9)*.055);
+  oval(pal[3],x,y,1+(i%3)*.35,1+(i%3)*.35);
+ }
+ g.globalAlpha=.35;
+ if(id==='lichen'){
+  for(let i=0;i<7;i++){const x=W*(.04+i*.16),h=H*(.17+(i%3)*.05);rect('#253d3e',x,H*.52-h,W*.11,h);line('#9db49b55',1,x+W*.02,H*.52-h+8,x+W*.09,H*.52-h+8)}
+ }else if(id==='smoke-ashes-rekindle'){
+  rect('#111c22',W*.12,H*.19,W*.76,H*.54);line('#8eb6b877',1,W*.14,H*.22,W*.86,H*.22,W*.86,H*.70,W*.14,H*.70,W*.14,H*.22);
+ }else if(id==='no-longer-sad-dream-remnant'){
+  for(let i=0;i<18;i++){const x=W*(.08+(i*37%88)/100),y=H*(.15+(i*23%65)/100);line('#b89bb055',.7,x,y,x+Math.sin(t*.3+i)*14,y+H*.08)}
+ }else{
+  const base=H*.60;for(let i=0;i<4;i++){let pts=[0,H];for(let x=0;x<=W;x+=8)pts.push(x,base-i*U*.035-U*(.06+i*.022)*(Math.sin(x/W*7+i+t*.012)+.45*Math.sin(x/W*17)));pts.push(W,H);poly(['#324f56','#40595a','#52665f','#6b6a61'][i],...pts)}
+ }
+ g.globalAlpha=1;
+ // Middle plane: a single emblem evolves with the current beat.
+ const q=.4+.11*Math.sin(t*.5+stage),mx=W*(.50+.08*Math.sin(stage*.9)),my=H*(.48+.04*Math.cos(stage));
+ glow(mx,my,U*(.14+stage*.012),pal[3]+'55');
+ if(id==='lichen'){
+  for(let i=0;i<12;i++){const a=i*.53+t*.08,rx=U*(.07+.012*(i%3)),ry=U*(.025+.008*(i%2));g.beginPath();g.ellipse(mx+Math.cos(a)*U*.16,my+Math.sin(a)*U*.10,rx,ry,a,0,tau);g.strokeStyle=pal[3]+'99';g.lineWidth=1;g.stroke()}
+ }else if(id==='smoke-ashes-rekindle'){
+  for(let i=0;i<18;i++){const u=(t*.12+i*.19)%1,x=mx+Math.sin(i*2.7+t*.2)*U*.04+u*U*.22,y=my+U*.22-u*U*.40;oval('#d7d2c488',x,y,U*(.012+.012*u),U*(.008+.009*u),u*2)}
+ }else if(id==='no-longer-sad-dream-remnant'){
+  g.globalAlpha=.55;for(let i=0;i<3;i++){g.beginPath();g.ellipse(mx,my,U*(.08+i*.045),U*(.025+i*.018),-.32+t*.02,0,tau);g.strokeStyle=pal[3];g.lineWidth=1.2;g.stroke()}g.globalAlpha=1;
+ }else{
+  for(let i=0;i<7;i++){const x=mx+Math.cos(i*.9+t*.12)*U*.16,y=my+Math.sin(i*.9+t*.12)*U*.08;line('#d89a7899',1,mx,my,x,y);oval(i%2?'#d9b17c':'#b4c991',x,y,3,2,i*.2)}
+ }
+ // Foreground plane: particles and a small hand-drawn silhouette retain depth.
+ g.globalAlpha=.28+.1*Math.sin(t*.8);for(let i=0;i<20;i++){const x=(i*83+t*(11+i%4))%W,y=H*(.63+(i%7)*.045);line(pal[3],.8,x,y,x-3,y+H*.025)}g.globalAlpha=1;
+ const text=stages[stage]?.text||exp?.title||'点击画面继续';
+ verseAt(text,W*(.5+.12*Math.sin(stage*1.4)),H*(.36+.07*(stage%2)),U*.033,pal[3],stage%2?.025:-.025,.94);
+ if(stage<workBeats(memory))verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
 }
  // Every non-crown work gets the same quiet closing gesture. The final frame
  // remains visible while a soft dusk veil settles over it, then the reading
  // card appears. This keeps the works distinct in palette but consistent in
  // rhythm and completion behavior.
  if(memory!==0&&storyEndAt){
-  const ending=clamp((clock-storyEndAt)/1.1,0,1);
+  const ending=clamp((clock-storyEndAt)/1.05,0,1);
   if(ending>0){
-   g.globalAlpha=.12+.24*ending;
+   g.globalAlpha=ending;
    rect('rgba(5,8,17,1)',0,0,W,H);
    g.globalAlpha=1;
   }
- }
- if(memory!==0&&storyEndAt&&quote.hidden&&clock-storyEndAt>.82){
-  quote.hidden=false;
-  say('点击文字，进入完整原文',2600);
+  if(ending>.96&&quote.hidden){
+   quote.hidden=false;
+   say('点击文字，进入完整原文',2600);
+  }
  }
  g.restore()
 }
@@ -822,7 +920,7 @@ function frame(n){
  g.setTransform(1,0,0,1,0,0);g.fillStyle='#2a3338';g.fillRect(0,0,canvas.width,canvas.height)
  const independentInterior=interiorSpace!=='main'&&memory===-1&&!outside
  for(let layer of layers){
- if(independentInterior)continue
+ if(independentInterior||memory!==-1)continue
  let openAir=outside&&memory===-1
  if(openAir&&layer.d<4)continue
  let [s,x,y]=project(layer.d)

@@ -71,7 +71,7 @@
       texture:manifest.texture||'',
       duration:manifest.duration||'',
       line:old.line||'',
-      body:typeof old.body==='string'?old.body:'',
+      body:typeof manifest.body==='string'&&manifest.body.trim()?manifest.body:(typeof old.body==='string'?old.body:''),
       source:{manifest:true,legacy:Boolean(legacy[legacyIndex])}
     };
   }
