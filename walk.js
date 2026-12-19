@@ -4,6 +4,9 @@ let W,H,ratio,K,tm=0,clock=0,fog,scratch=0,openAt=0,spoken=-1,chip,focusTimer,st
 // The room is the hub. These adjacent thresholds let the visitor move into
 // the house instead of treating the first view as the whole world.
 let interiorSpace='main';
+// Independent rooms have their own small camera. A room is only a room when
+// the visitor can move through more than one view inside it.
+let interiorCam={x:0,y:0},interiorGoal={x:0,y:0};
 let completedWorks=new Set();
 try{completedWorks=new Set(JSON.parse(localStorage.getItem('yegouzhi-completed')||'[]').map(Number))}catch{}
 const view={x:0,y:0,z:0},goal={...view},drift={x:0,y:0},cursor={x:0,y:0},held=new Set(),pointers=new Map()
@@ -89,6 +92,12 @@ const interiorObjects=[
 ].map(p=>{
  let b=document.createElement('button');b.className='pin space-pin interior-hotspot';b.setAttribute('aria-label',p.name);let label=document.createElement('span');label.innerHTML='<b>'+p.name+'</b><small>触碰它</small>';b.append(label);$('pins').append(b);b.onclick=()=>inspectInteriorObject(p);return Object.assign(p,{b,label,index:-1,px:0,py:0,scale:1,hotspot:true})
 })
+const interiorNav=document.createElement('div');interiorNav.id='interior-nav';
+const interiorLeft=document.createElement('button');interiorLeft.textContent='看左侧';interiorLeft.setAttribute('aria-label','看独立空间左侧');
+const interiorRight=document.createElement('button');interiorRight.textContent='看右侧';interiorRight.setAttribute('aria-label','看独立空间右侧');
+interiorNav.append(interiorLeft,interiorRight);$('world').append(interiorNav);
+interiorLeft.onclick=()=>{if(interiorSpace!=='main')interiorGoal.x=clamp(interiorGoal.x-.72,-1,1)};
+interiorRight.onclick=()=>{if(interiorSpace!=='main')interiorGoal.x=clamp(interiorGoal.x+.72,-1,1)};
 function inspectInteriorObject(p){
  if(interiorSpace!==p.room)return
  say(p.line,4200); if(typeof interiorPulse!=='undefined')interiorPulse=0
@@ -111,7 +120,7 @@ function positionSpacePins(){
 }
 function enterInteriorSpace(p){
  if(outside||memory!==-1||interiorSpace!=='main')return
- interiorSpace=p.key;setInteriorSpaceVisual(p.key==='annex'?2:p.key==='stairs'?3:1);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
+ interiorSpace=p.key;interiorCam.x=interiorGoal.x=0;interiorCam.y=interiorGoal.y=0;setInteriorSpaceVisual(p.key==='annex'?2:p.key==='stairs'?3:1);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
  for(let q of pins)q.b.hidden=true
  for(let q of spaceEntries)q.b.hidden=true
  door.hidden=true
@@ -121,7 +130,7 @@ function enterInteriorSpace(p){
 }
 function exitInteriorSpace(){
  if(interiorSpace==='main')return
- interiorSpace='main'; if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual(); document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
+ interiorSpace='main';interiorCam.x=interiorGoal.x=interiorCam.y=interiorGoal.y=0;if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual(); document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
 }
 function position(){
  for(let p of pins){
@@ -297,6 +306,11 @@ canvas.onpointermove=e=>{
  if(!last)return
  pointers.set(e.pointerId,{x,y})
  if(memory!==-1){touchMemory(x,y,false);return}
+ if(interiorSpace!=='main'){
+  let dx=x-last.x,dy=y-last.y;travel+=Math.hypot(dx,dy);
+  if(travel>4){interiorGoal.x=clamp(interiorGoal.x-dx/W*1.8,-1,1);interiorGoal.y=clamp(interiorGoal.y-dy/H*1.2,-.65,.65);say()}
+  return
+ }
  if(outside){
  let dx=x-last.x,dy=y-last.y;travel+=Math.hypot(dx,dy)
  if(travel>4){walkTo(target-dy/H*7);turn=clamp(turn-dx/W*.66,-.34,.25);say()}
@@ -312,6 +326,11 @@ canvas.onpointerup=e=>{
  pointers.delete(e.pointerId);lastTouch=null
  if(travel>6||wasPinch||memory!==-1)return
  if(outside){if(along>=end-.2){letterOpen()}else walkTo(target+1.25);return}
+ if(interiorSpace!=='main'){
+  let x=e.clientX,y=e.clientY,p=hit(x,y)
+  if(p&&p.hotspot)inspectInteriorObject(p)
+  return
+ }
  let x=e.clientX,y=e.clientY,p=hit(x,y);if(p){if(p.hotspot)inspectInteriorObject(p);else if(p.key)enterInteriorSpace(p);else act(p.index);return}
  let f=(1-view.z*.75)/K;
  move(view.x+(x-W/2)*f*.74,view.y+(y-H/2)*f*.55,Math.min(.715,view.z+.225))
@@ -325,6 +344,9 @@ canvas.onwheel=e=>{e.preventDefault();if(memory!==-1){if(e.deltaY>20)home();retu
 addEventListener('keydown',e=>{
  if(reader.open||help.open)return
  if(e.key==='Escape'){if(interiorSpace!=='main'){exitInteriorSpace();return}home();return}
+ if(interiorSpace!=='main'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+  e.preventDefault();interiorGoal.x=clamp(interiorGoal.x+(e.key==='ArrowRight'?.72:-.72),-1,1);return
+ }
  if(memory!==-1&&e.target===document.body&&(e.code==='Space'||e.code==='Enter')){
   e.preventDefault();
   if(crownEnding)quote.click();
@@ -348,6 +370,10 @@ function step(dt){
   constrain()
  }
  let a=reduce?1:1-Math.exp(-dt*(pointers.size?20:5))
+ if(interiorSpace!=='main'){
+  interiorCam.x+=(interiorGoal.x-interiorCam.x)*a;
+  interiorCam.y+=(interiorGoal.y-interiorCam.y)*a;
+ }
  for(let k of ['x','y','z'])view[k]+=(goal[k]-view[k])*a
  for(let k of ['x','y'])drift[k]+=((reduce?0:cursor[k])-drift[k])*a*.62
  let label=outside&&memory!==-1?'回到画廊':'回到屋里'
@@ -592,6 +618,9 @@ function memoryDraw(t){
   for(let i=0;i<6;i++){let xx=W*(.45+i*.07),yy=H*.42+Math.sin(t+i)*10;line('#f0d3bd77',2,xx,yy,xx+W*.025,yy+H*.16);}
   // 玫瑰色的碎片从画面上方落下，连接“野蔷薇”与云的变形。
   for(let i=0;i<16;i++){let q=(t*.055+i*.071)%1,x=W*(.16+q*.72)+Math.sin(t+i)*8,y=H*(.12+q*.72);g.globalAlpha=(1-q)*.5;oval(i%2?'#d96867':'#e6a06f',x,y,2.4,1.4,(t+i)*.2)}g.globalAlpha=1;
+  // Every work names its final image before the reading card appears. This
+  // gives the last frame the same literary weight as the river and smoke pieces.
+  verseAt('变成了男人，穿裤子的云。',W*.50,H*.42,U*.035,'#e7c7b5',.01,.92);
  }
   if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }else if(memory===0){
@@ -698,6 +727,8 @@ function memoryDraw(t){
   local(bx,by,-.12,()=>{poly('#e78661',-U*.16,-U*.05,-U*.04,-U*.14,U*.15,-U*.07,U*.20,U*.04,U*.04,U*.15,-U*.15,U*.12);line('#ffe0a0',1,-U*.12,U*.01,U*.12,U*.01);});
   for(let i=0;i<18;i++){let a=t*.2+i*.35,xx=bx+Math.cos(a)*U*.23,yy=by+Math.sin(a)*U*.18;oval('#ffd395aa',xx,yy,2.5,1.5);}
   for(let i=0;i<5;i++){let x=W*(.28+i*.11),y=H*.29+Math.sin(t*.32+i)*5;oval('#e2b08b88',x,y,2.2,1.1);}
+  // The final organ image carries its sentence before the reading card appears.
+  verseAt('新的肝脏会在明日长出。',W*.50,H*.40,U*.035,'#efc7ad',.01,.92);
  }
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }
@@ -743,7 +774,7 @@ function frame(n){
  g.setTransform(ratio,0,0,ratio,0,0)
  if(memory!==-1)memoryDraw(tm)
  else if(outside){terrace(tm);completionTerrace(tm);timeVeil(tm);spaceWhispers(tm)}
- else if(independentInterior){interiorFrame(tm)}
+ else if(independentInterior){positionSpacePins();interiorFrame(tm)}
  else {position();roomDetails();completionTraces(tm);timeVeil(tm);spaceWhispers(tm)}
 }
 requestAnimationFrame(frame)

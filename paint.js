@@ -21,7 +21,9 @@ function interiorFrame(t){
  // This is a room-sized camera view. The old room layers are skipped by
  // walk.js while this function runs, so the threshold is a real cut to a
  // separate place rather than a translucent card over the first room.
- const lookX=clamp(cursor.x*3.2+Math.sin(t*.12)*4,-24,24),lookY=clamp(cursor.y*2.1+Math.cos(t*.16)*3,-16,16);
+ const roomShiftX=(typeof interiorCam!=='undefined'?interiorCam.x:0)*W*.18;
+ const roomShiftY=(typeof interiorCam!=='undefined'?interiorCam.y:0)*H*.08;
+ const lookX=clamp(cursor.x*3.2+roomShiftX+Math.sin(t*.12)*4,-W*.16,W*.16),lookY=clamp(cursor.y*2.1+roomShiftY+Math.cos(t*.16)*3,-H*.08,H*.08);
  rect(grad(0,H,room.tone[0],room.tone[1],room.tone[2]+'33'),0,0,W,H);
  // The room has a camera now. Back, middle and front planes respond at
  // different rates to the reader's gaze instead of behaving like one card.
@@ -52,6 +54,11 @@ function interiorFrame(t){
   }
   glow(vx,H*.39,U*.14,'#e7a77433');rect('#2f2429',W*.38,H*.34,W*.24,H*.23);rect('#d3a06d',W*.40,H*.37,W*.20,H*.16);
   for(let i=0;i<5;i++)line('#6f4c49',1,W*.42,H*(.40+i*.027),W*.58,H*(.40+i*.027));
+  if((typeof interiorCam==='undefined'?0:interiorCam.x)<-.34){
+   rect('#3a2b2b',W*.12,H*.31,W*.18,H*.29);for(let i=0;i<6;i++)line('#d6a06f88',1,W*.14,H*(.35+i*.04),W*.28,H*(.35+i*.04));interiorText('未寄出的信',W*.21,H*.25,14,'#f1c693',.88)
+  }else if((typeof interiorCam==='undefined'?0:interiorCam.x)>.34){
+   rect('#1f3232',W*.72,H*.29,W*.14,H*.31);for(let i=0;i<5;i++)line('#9bc5a088',1,W*.74,H*(.33+i*.045),W*.84,H*(.33+i*.045));interiorText('借来的光',W*.79,H*.25,14,'#d2dfb2',.88)
+  }
   interiorText('还没有被读完的句子',vx,H*.24,15,'#f1cc9e',.9);interiorText('档案室',vx,H*.87,20,'#ffe0ae',.95);interiorText('手稿在架上留下微弱的光',vx,H*.91,12,'#e3b38c',.7);
  }else if(visualInteriorSpace===2){
   rect('#3e252bd9',W*.30,H*.26,W*.40,H*.36);line('#e2a16d99',2,W*.30,H*.26,W*.70,H*.26);
@@ -59,11 +66,13 @@ function interiorFrame(t){
   poly('#161a24',W*.46,H*.55,W*.54,H*.55,W*.57,H*.73,W*.43,H*.73);oval('#1c1d26',vx,H*.49,U*.05,U*.06);line('#e3a57c99',2,vx,H*.56,vx-U*.05,H*.72);line('#e3a57c99',2,vx,H*.56,vx+U*.05,H*.72);
   rect('#543536',W*.26,H*.76,W*.48,H*.045);rect('#c08054',W*.28,H*.73,W*.44,H*.025);for(let i=0;i<9;i++)oval(i%2?'#e7a36e':'#b45345',W*(.31+i*.045),H*.715,3,2);
   for(let i=0;i<18;i++){let x=(i*97+Math.sin(t*.2+i)*9)%W,y=H*(.18+(i%8)*.055);line('#ffd19a77',.8,x,y,x+W*.025,y+H*.02)}
+  if((typeof interiorCam==='undefined'?0:interiorCam.x)<-.34){poly('#6d3b3c',W*.11,H*.34,W*.26,H*.27,W*.29,H*.55,W*.12,H*.62);interiorText('未完成的肖像',W*.20,H*.23,14,'#f0b391',.88)}else if((typeof interiorCam==='undefined'?0:interiorCam.x)>.34){rect('#33283a',W*.72,H*.31,W*.16,H*.27);for(let i=0;i<9;i++)oval(i%2?'#df9b6a':'#8db2a1',W*(.75+(i%3)*.045),H*(.36+(i%3)*.06),4,7);interiorText('颜料与植物',W*.80,H*.23,14,'#d8c39d',.88)}
   interiorText('让一幅画先于一句话出现',vx,H*.2,15,'#f4c39b',.88);interiorText('画室',vx,H*.87,20,'#ffd4a5',.95);interiorText('颜料还没有干',vx,H*.91,12,'#e1a583',.72);
  }else{
   rect('#193c39aa',W*.36,H*.21,W*.29,H*.34);rect('#91b49433',W*.38,H*.23,W*.25,H*.30);line('#a8c9a788',2,W*.505,H*.23,W*.505,H*.53);line('#a8c9a788',2,W*.38,H*.38,W*.63,H*.38);
   for(let i=0;i<22;i++){let side=i%2?-1:1,x=vx+side*(W*(.18+(i%7)*.035)),y=H*(.46+(i%9)*.035),s=U*(.026+.008*(i%3));line('#6f987a',1.2,vx+side*U*.02,H*.72,x,y);oval(i%3?'#6b9871':'#9db884',x,y,s,s*.34,side*.7)}
   poly('#d4b58a66',W*.46,H,W*.54,H,W*.52,H*.52,W*.48,H*.52);glow(vx,H*.34,U*.11,'#f1d48c66');oval('#efdba8',vx,H*.34,U*.05);
+  if((typeof interiorCam==='undefined'?0:interiorCam.x)<-.34){for(let i=0;i<8;i++){let x=W*(.12+(i%4)*.055),y=H*(.43+(i%3)*.07);line('#9abe7a',2,x,y,x+W*.04,y-H*.06);oval('#bfd694',x+W*.04,y-H*.06,6,3)}interiorText('夜里开花的枝条',W*.24,H*.22,14,'#d3dfb1',.88)}else if((typeof interiorCam==='undefined'?0:interiorCam.x)>.34){rect('#294d3b',W*.72,H*.28,W*.14,H*.34);for(let i=0;i<6;i++)line('#b3d68d',1,W*(.74+i*.02),H*.31,W*(.77+i*.018),H*.57);interiorText('玻璃上的雨',W*.80,H*.22,14,'#d3e5b7',.88)}
   interiorText('植物替你保留时间',vx,H*.19,15,'#d7e0b5',.9);interiorText('玻璃温室',vx,H*.87,20,'#e1e5b3',.95);interiorText('叶片在夜里继续呼吸',vx,H*.91,12,'#b8c998',.74);
  }
  g.restore();
