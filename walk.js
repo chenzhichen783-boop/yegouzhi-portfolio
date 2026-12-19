@@ -680,7 +680,7 @@ function memoryDraw(t){
  }else{
   for(let i=0;i<210;i++){let xx=(i*83.17%W),yy=(i*47.39%H)*.62;oval(i%5?'#ffedc185':'#fff5d9b8',xx,yy,1+(i%3)*.42,1+(i%3)*.42)}
  }
- if(stage>=2&&stage<5){glow(cx,moonY,R*.38,stage===4?'#a7c0b599':'#ffb66d6e');oval(stage===4?'#a4b2af':'#ffe2a0',cx,moonY,R*.185);}else{glow(cx,moonY,R*.36,'#fdc06a55');oval('#f6c778',cx,moonY,R*.16)}
+ if(stage>=2&&stage<5){glow(cx,moonY,R*.38,stage===4?'#a7c0b599':'#ffb66d6e');oval(stage===4?'#a4b2af':'#ffe2a0',cx,moonY,R*.185);}else if(stage>=5){glow(cx,moonY,R*.36,'#fdc06a55');oval('#f6c778',cx,moonY,R*.16)}
  const ridge=(base,amp,col,shift)=>{let pts=[0,H];for(let xx=0;xx<=W+4;xx+=4){let n=xx/W*9+shift;pts.push(xx,base-amp*(.48+.30*Math.sin(n)+.18*Math.sin(n*2.35)+.07*Math.cos(n*5.2)))}pts.push(W,H);poly(col,...pts)};
  const count=stage>=2?(stage===0?3:6):0;for(let j=0;j<count;j++){let grow=stage===1?clamp((clock-openAt-.3)/1.5,0,1):1;ridge(horizon+R*.035*j,R*(.08+j*.028)*grow,['#728990','#466478','#284859','#1f3b47','#122d38','#101f28'][j],1.4+j*.7)}
  const y=H*.64,top=horizon-R*.18;
