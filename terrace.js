@@ -158,8 +158,9 @@ envelope.className='pin';envelope.setAttribute('aria-label','走进《假的烟�
 rail.append(envelope)
 function letterOpen(){openFalseSmoke()}
 envelope.onclick=letterOpen
+const galleryCaption=$('gallery-caption')
 const covers=order.map((idx,j)=>{
- const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》');b.innerHTML='<span class="cover-title">'+works[idx].title+'</span>'
+ const b=document.createElement('button');b.className='cover';b.setAttribute('aria-label','走进《'+works[idx].title+'》')
  b.onclick=()=>{if(Math.abs(j*4-along)>2.4){walkTo(j*4);turn=0}else act(idx)}
  mount.append(b);return b
 })
@@ -227,11 +228,10 @@ function terrace(t){
  rect('#25182655',l,u,w*.024,h)
 
  b.hidden=l>W||l+w<0||w<42||u>H
- // Keep a cover's title attached only while that cover is large enough to read.
- // Farther titles otherwise drift across the two blank book frames behind them.
- b.classList.toggle('cover-near',w>=78&&u+h<H*.84)
  Object.assign(b.style,{left:l+'px',top:u+'px',width:w+'px',height:h+'px',zIndex:5-j})
  }
+ const nearest=clamp(Math.floor((z+1)/4),0,3),nearCover=covers[nearest],nearWidth=nearCover&&!nearCover.hidden?parseFloat(nearCover.style.width)||0:0
+ if(nearCover&&nearWidth>=78){galleryCaption.textContent=works[order[nearest]].title;galleryCaption.classList.add('visible')}else{galleryCaption.textContent='';galleryCaption.classList.remove('visible')}
  for(let i=0;i<26;i++){let a=t*.27+i*1.55,x=vx+Math.sin(a*.56+i)*L*.55,y=vy+Math.cos(a*.82+i)*L*.27;oval('#ffe9ad99',x,y,1.2,1.2)}
  // Six corridor bays. The last two are intentionally empty placeholders for future works.
  for(let j=5;j>=4;j--){const d=4*j+3.35-z;if(d<.56)continue;let [X,Y]=P(1.13,.17,d),w=f*1.28/d,h=w*1.5,l=X-w/2,u=Y-h/2;rect('#241e2a',l-w*.04,u-w*.04,w*1.08,h+w*.09);rect('#d6b178',l,u,w,h);rect('#503d45',l+w*.08,u+h*.34,w*.84,h*.22)}

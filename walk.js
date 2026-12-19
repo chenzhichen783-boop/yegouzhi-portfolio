@@ -12,6 +12,7 @@ const reader=$('reader'),help=$('help'),quote=$('quote'),cue=$('cue')
 // The registry is the preferred source. The fallback keeps older cached builds
 // readable while the public site rolls forward.
 const registry=window.YGRegistry||null
+const artTokens=window.YGArtTokens||null
 const worldWorkSlugs=registry?registry.all().sort((a,b)=>a.legacyIndex-b.legacyIndex).map(w=>w.id):['earth-crown','this-is-not-a-river','wild-rose','new-liver-tomorrow','false-smoke']
 const worldWorkMotifs=registry?Object.fromEntries(registry.all().map(w=>[w.id,w.motifs])):{
  'earth-crown':['stone','fluorite','mountain','volcano','rain','crown'],
@@ -21,6 +22,7 @@ const worldWorkMotifs=registry?Object.fromEntries(registry.all().map(w=>[w.id,w.
  'false-smoke':['smoke','motorcycle','moon','mountain','dog-tail-grass']
 }
 function worldSlug(i){return worldWorkSlugs[i]||''}
+function workBeats(i){const slug=worldSlug(i);return artTokens&&artTokens.get(slug)?.beats||registry&&registry.get(i)?.story?.beats||4}
 function worldDiscover(i,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.discover(slug,meta):null}
 function worldAdvance(i,beat,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.advance(slug,beat,meta):null}
 function worldComplete(i,meta={}){
@@ -361,19 +363,19 @@ function touchMemory(x,y,first){
    crownEnding=true;crownFinalVisible=false;crownEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='于是我成为了你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
   }
  }else if(memory===4){
-  storyStep=Math.min(4,storyStep+1);progress=Math.min(1,storyStep/4);
-  if(storyStep<4)say('点击画面继续',2800);
+  const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
+  if(storyStep<beats)say('点击画面继续',2800);
   else {quote.hidden=false;quote.querySelector('span').textContent='假的烟';quote.querySelector('small').textContent='点击进入完整原文';say('点击文字，进入完整原文',2600)}
   tone([220,277,330,392,494][storyStep],1.4,.035);
  }else{
-  storyStep=Math.min(4,storyStep+1);progress=Math.min(1,storyStep/4);
+  const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
   const prompts={
-   1:['擦开一小块雾','看见路灯落进水里','沿着湿漉漉的路走','让这条夜河慢慢显形'],
-   2:['抬头看云','让烟变成云','云遮住月亮一点','看她变成一朵穿裤子的云'],
-   3:['撕开纸面','按住胸口的火','让新的器官发芽','把明天放进身体里']
+   1:['擦开一小块雾','看见路灯落进水里','沿着湿漉漉的路走','让这条夜河慢慢显形','让两个人的背影退进雨里','让路面成为我们走过的路'],
+   2:['抬头看云','让烟变成云','云遮住月亮一点','看她变成一朵穿裤子的云','让月亮和身体一起沉下去'],
+   3:['撕开纸面','按住胸口的火','让新的器官发芽','让家族和青苔一起生长','把明天放进身体里']
   }[memory]||[];
   say(prompts[Math.min(storyStep-1,prompts.length-1)]||'点击画面继续',3000);
-  if(storyStep>=4){
+  if(storyStep>=beats){
    const endings={1:'这不是一条河，是我们走过的路。',2:'变成了男人，穿裤子的云。',3:'新的肝脏会在明日长出。'};
    quote.querySelector('span').textContent=endings[memory]||works[memory].line;
    quote.querySelector('small').textContent='点击进入完整原文';
@@ -424,8 +426,8 @@ function memoryDraw(t){
  let f=clamp(W/38,16,27),R=Math.min(W,H),cx=W*.5,cy=H*.48
  if(memory===1){
  // 这不是一条河：五个镜头逐步改变观看位置，而不是在同一张画上叠装饰。
- const stage=Math.min(4,storyStep),fogAlpha=[.94,.70,.43,.23,.10][stage],U=Math.min(W,H),cx=W*.5;
- const sky=['#132431','#1b303d','#162536','#101d2d','#09121d'][stage],ground=['#243744','#263b49','#162a3a','#0d1b2a','#08121d'][stage];
+ const stage=Math.min(workBeats(memory)-1,storyStep),fogAlpha=[.94,.70,.43,.23,.10,.04][stage],U=Math.min(W,H),cx=W*.5;
+ const sky=['#132431','#1b303d','#162536','#101d2d','#09121d','#081018'][stage],ground=['#243744','#263b49','#162a3a','#0d1b2a','#08121d','#050b13'][stage];
  rect(grad(0,H,sky,ground,'#060b13'),0,0,W,H);
  // 先保留一层纸雾，擦开的痕迹决定能看见多少远处。
  g.globalAlpha=phase*fogAlpha;g.drawImage(fog,0,0);g.globalAlpha=phase;
@@ -489,6 +491,12 @@ function memoryDraw(t){
   g.globalAlpha=.92;local(W*.22,H*.68,-.08,()=>{oval('#101827',0,-U*.15,U*.045,U*.06);poly('#111827',-U*.055,-U*.08,U*.05,-U*.08,U*.15,U*.20,-U*.16,U*.20);line('#db9a7c',U*.03,U*.01,U*.14,U*.14,U*.27);line('#db9a7c',-U*.03,U*.01,-U*.14,U*.14,-U*.06,U*.27)});g.globalAlpha=phase;
   rect('rgba(5,10,17,.28)',0,0,W,H);
  }
+ if(stage===5){
+  rect('rgba(5,10,17,.38)',0,0,W,H);
+  glow(W*.74,H*.24,U*.12,'#d66a7188');oval('#d66a71',W*.74,H*.24,U*.04);
+  local(W*.27,H*.67,-.08,()=>{oval('#101827',0,-U*.15,U*.045,U*.06);poly('#111827',-U*.055,-U*.08,U*.05,-U*.08,U*.15,U*.20,-U*.16,U*.20);});
+  line('#c6a38688',1,W*.25,H*.65,W*.72,H*.56);
+ }
  if(stage===0){
   verseAt('“那再见面就是陌生人了咯。”',W*.27,H*.39,f*.72,'#e6d4c0',-.035,.82);
   verseAt('“也许吧。”',W*.73,H*.48,f*.68,'#d2c8bd',.025,.68);
@@ -500,8 +508,11 @@ function memoryDraw(t){
   verseAt('落在湿漉漉的路面。',W*.52,H*.75,f*.72,'#d4aca0',-.025,.9);
  }else if(stage===3){
   verseAt('像一条夜河。',W*.74,H*.72,f*.98,'#e1c4b5',.02,1);
+ }else if(stage===5){
+  verseAt('这不是一条河，',W*.32,H*.39,f*.82,'#e3c2ae',-.03,.9);
+  verseAt('是我们走过的路。',W*.68,H*.57,f*.82,'#e1d0c0',.03,.9);
  }
- if(stage<4&&T>1)verse('点击画面继续',cx,H*.91,14,'#f3d9adcc');
+ if(stage<workBeats(memory)&&T>1)verse('点击画面继续',cx,H*.91,14,'#f3d9adcc');
  }else if(memory===2){
  // 野蔷薇：从房间、湖边、月亮到人物剪影，镜头不断换位。
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
@@ -542,7 +553,7 @@ function memoryDraw(t){
   local(W*.35,H*.72,-.08,()=>{oval('#181727',0,-U*.18,U*.05,U*.07);poly('#171727',-U*.06,-U*.10,U*.07,-U*.10,U*.18,U*.19,-U*.18,U*.19);line('#e9a17f',U*.035,U*.01,U*.16,U*.15,U*.28);line('#e9a17f',-U*.035,U*.01,-U*.15,U*.15,-U*.07,U*.28);});
   for(let i=0;i<6;i++){let xx=W*(.45+i*.07),yy=H*.42+Math.sin(t+i)*10;line('#f0d3bd77',2,xx,yy,xx+W*.025,yy+H*.16);}
  }
- if(stage<4)verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
+  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }else if(memory===0){
  // 纸上记忆空间。每次点击只增加一层，读者掌握节奏。
  const stage=Math.min(6,storyStep),horizon=H*.66,sky=['#101e2a','#204351','#311e36','#ad3725','#446678','#123549','#0c1627'][stage];
@@ -576,8 +587,8 @@ function memoryDraw(t){
   }
  }
  }else if(memory===4){
- const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
- const sky=['#171b2b','#282238','#493047','#8d493b','#111726'][stage];
+ const stage=Math.min(workBeats(memory)-1,storyStep),U=Math.min(W,H),cx=W*.5;
+ const sky=['#171b2b','#282238','#493047','#8d493b','#111726','#080d18'][stage];
  rect(grad(0,H,sky,'#111827','#070c15'),0,0,W,H);
  const moonX=W*(.72-.06*stage),moonY=H*(.24+.025*stage);glow(moonX,moonY,U*.18,'#efc08366');oval('#f5d79a',moonX,moonY,U*.075);
  for(let j=0;j<4;j++){let base=H*(.58+j*.055),pts=[0,H];for(let x=0;x<=W;x+=6)pts.push(x,base-U*(.06+j*.018)*(Math.sin(x/W*8+j)+.5*Math.sin(x/W*19+j*2)));pts.push(W,H);poly(['#3d4554','#303746','#222b3b','#182131'][j],...pts)}
@@ -589,7 +600,13 @@ function memoryDraw(t){
  if(stage===2){verseAt('那支烟把云推向月亮，',W*.38,H*.34,U*.034,'#e0c6ae',-.03,.9);verseAt('像一座迟到的山。',W*.68,H*.48,U*.033,'#d9b7a1',.03,.84)}
  if(stage===3)verseAt('如果它不会熄灭，',W*.32,H*.39,U*.035,'#efc79b',-.03,.9);
  if(stage===4)verseAt('那一定是一根假的烟。',W*.51,H*.42,U*.037,'#f1d19d',.01,.94);
- if(stage<4)verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
+ if(stage===5){
+  rect('rgba(5,8,17,.32)',0,0,W,H);line('#e8c88d99',1,W*.22,H*.74,W*.74,H*.74);
+  for(let i=0;i<9;i++){let x=W*(.23+i*.07),y=H*.72;line('#b7a76f',1,x,y,x+Math.sin(i)*5,y-U*(.08+.018*(i%3)));}
+  verseAt('那时候不会抽烟的孩子',W*.35,H*.39,U*.031,'#e0c6ad',-.03,.88);
+  verseAt('嘴里总是叼着一根狗尾巴草。',W*.68,H*.53,U*.029,'#d6c3ac',.03,.86);
+ }
+ if(stage<workBeats(memory))verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
 }else{
  // 新的肝脏会在明日长出：屋顶、身体、火光和器官逐层靠近。
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
@@ -620,7 +637,7 @@ function memoryDraw(t){
   local(bx,by,-.12,()=>{poly('#e78661',-U*.16,-U*.05,-U*.04,-U*.14,U*.15,-U*.07,U*.20,U*.04,U*.04,U*.15,-U*.15,U*.12);line('#ffe0a0',1,-U*.12,U*.01,U*.12,U*.01);});
   for(let i=0;i<18;i++){let a=t*.2+i*.35,xx=bx+Math.cos(a)*U*.23,yy=by+Math.sin(a)*U*.18;oval('#ffd395aa',xx,yy,2.5,1.5);}
  }
- if(stage<4)verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
+ if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }
  g.restore()
 }
