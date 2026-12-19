@@ -72,10 +72,28 @@ const pins=[
 // visitor, while keyboard and touch users have the same route as mouse users.
 const spaceEntries=[
  {key:'annex',name:'侧室',title:'一间还没读完的房间',x:1302,y:286,d:1.13,w:176,h:220,tx:480,ty:-22,tz:.42},
- {key:'stairs',name:'楼梯口',title:'通往下面的风',x:-410,y:284,d:1.15,w:180,h:230,tx:-470,ty:-16,tz:.40}
+ {key:'stairs',name:'楼梯口',title:'通往下面的风',x:-410,y:284,d:1.15,w:180,h:230,tx:-470,ty:-16,tz:.40},
+ // A third threshold turns the room into a route with choices. It sits low
+ // on the left wall, so it is discovered by looking around instead of appearing
+ // as a permanent menu item.
+ {key:'archive',name:'旧档案室',title:'还没读完的句子',x:-640,y:250,d:1.10,w:180,h:225,tx:80,ty:8,tz:.43}
 ].map((p)=>{
  let b=document.createElement('button');b.className='pin space-pin';b.setAttribute('aria-label',p.name+'，'+p.title);let label=document.createElement('span');label.innerHTML='<b>'+p.name+'</b><small>'+p.title+'</small>';b.append(label);$('pins').append(b);b.onclick=()=>enterInteriorSpace(p);return Object.assign(p,{b,label,index:-1,px:0,py:0,scale:1})
 })
+// Each room has one quiet object that can be touched. These are interactions
+// with the place itself, separate from the literary work animation.
+const interiorObjects=[
+ {room:'annex',name:'长椅上的手稿',line:'纸页还温着。有人刚刚把一句话写到一半。',x:.52,y:.67},
+ {room:'stairs',name:'楼梯下的风',line:'风从更低的地方上来，带着旧木头和雨的味道。',x:.27,y:.46},
+ {room:'archive',name:'玻璃柜里的句子',line:'没有标题的句子也被好好保存着。',x:.72,y:.43}
+].map(p=>{
+ let b=document.createElement('button');b.className='pin space-pin interior-hotspot';b.setAttribute('aria-label',p.name);let label=document.createElement('span');label.innerHTML='<b>'+p.name+'</b><small>触碰它</small>';b.append(label);$('pins').append(b);b.onclick=()=>inspectInteriorObject(p);return Object.assign(p,{b,label,index:-1,px:0,py:0,scale:1,hotspot:true})
+})
+function inspectInteriorObject(p){
+ if(interiorSpace!==p.room)return
+ say(p.line,4200); if(typeof interiorPulse!=='undefined')interiorPulse=0
+ tone(392,.42,.035)
+}
 function positionSpacePins(){
  for(let p of spaceEntries){
   if(interiorSpace!=='main'||outside||memory!==-1){p.b.hidden=true;continue}
@@ -84,14 +102,22 @@ function positionSpacePins(){
   let on=x>24&&x<W-24&&y>86&&y<H-120
   p.b.hidden=!on;p.b.style.left=x+'px';p.b.style.top=y+'px'
  }
+ for(let p of interiorObjects){
+  if(interiorSpace!==p.room||outside||memory!==-1){p.b.hidden=true;continue}
+  const x=W*p.x,y=H*p.y
+  p.px=x;p.py=y;p.scale=1
+  p.b.hidden=false;p.b.style.left=x+'px';p.b.style.top=y+'px'
+ }
 }
 function enterInteriorSpace(p){
  if(outside||memory!==-1||interiorSpace!=='main')return
- interiorSpace=p.key;setInteriorSpaceVisual(p.key==='annex'?2:3);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
+ interiorSpace=p.key;setInteriorSpaceVisual(p.key==='annex'?2:p.key==='stairs'?3:1);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
  for(let q of pins)q.b.hidden=true
  for(let q of spaceEntries)q.b.hidden=true
  door.hidden=true
- say(p.key==='annex'?'侧室里还留着一盏灯。沿着长椅看，那里有新的文字。':'楼梯口的风从下面上来。这里还有一层空间。',4200);fade()
+ for(let q of interiorObjects)q.b.hidden=q.room!==p.key
+ const lines={annex:'侧室里还留着一盏灯。沿着长椅看，那里有新的文字。',stairs:'楼梯口的风从下面上来。这里还有一层空间。',archive:'旧档案室没有展品，只有被时间留下的纸页。'}
+ say(lines[p.key],4200);fade()
 }
 function exitInteriorSpace(){
  if(interiorSpace==='main')return
@@ -115,6 +141,7 @@ function position(){
 function hit(x,y){
  return pins.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<p.w*p.scale&&Math.abs(p.py-y)<p.h*p.scale)
  .concat(spaceEntries.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<p.w*p.scale&&Math.abs(p.py-y)<p.h*p.scale))
+ .concat(interiorObjects.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<42&&Math.abs(p.py-y)<42))
  .sort((a,b)=>Math.hypot(a.px-x,a.py-y)-Math.hypot(b.px-x,b.py-y))[0]
 }
 let audio,master,wind,music,playing=false,bar=0
@@ -207,7 +234,7 @@ function read(i){
  reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
  $('text').replaceChildren(...w.body.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
  $('next').textContent=pool==='诗歌'?'再读一首':'再读一篇'
- if(!reader.open)reader.showModal();reader.scrollTop=0;reader.querySelector('.close').focus({preventScroll:true})
+ document.body.classList.add('reading');if(!reader.open)reader.showModal();reader.scrollTop=0;reader.querySelector('.close').focus({preventScroll:true})
 }
 function completionTraces(t){
  if(memory!==-1||outside||(!completedWorks.size&&!(window.YegWorld&&YegWorld.isCompleted('earth-crown'))))return
@@ -241,12 +268,13 @@ quote.onclick=()=>{
 }
 document.querySelectorAll('[data-pool]').forEach(btn=>btn.onclick=()=>pick(btn.dataset.pool))
 $('next').onclick=()=>pick(pool)
-$('leave').onclick=()=>{reader.close();if(outside){exitStory();backInside()}else home()}
+$('leave').onclick=()=>{document.body.classList.remove('reading');reader.close();if(outside){exitStory();backInside()}else home()}
 $('info').onclick=()=>help.showModal()
 for(let dialog of [reader,help]){
  let close=dialog.querySelector('.close')
  close.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg>'
  close.onclick=()=>dialog.close()
+ dialog.addEventListener('close',()=>{if(dialog===reader)document.body.classList.remove('reading')})
  dialog.onclick=e=>{let b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}
 }
 if(!document.fullscreenEnabled)$('full').hidden=true
@@ -284,7 +312,7 @@ canvas.onpointerup=e=>{
  pointers.delete(e.pointerId);lastTouch=null
  if(travel>6||wasPinch||memory!==-1)return
  if(outside){if(along>=end-.2){letterOpen()}else walkTo(target+1.25);return}
- let x=e.clientX,y=e.clientY,p=hit(x,y);if(p){if(p.key)enterInteriorSpace(p);else act(p.index);return}
+ let x=e.clientX,y=e.clientY,p=hit(x,y);if(p){if(p.hotspot)inspectInteriorObject(p);else if(p.key)enterInteriorSpace(p);else act(p.index);return}
  let f=(1-view.z*.75)/K;
  move(view.x+(x-W/2)*f*.74,view.y+(y-H/2)*f*.55,Math.min(.715,view.z+.225))
 }
@@ -491,6 +519,10 @@ function memoryDraw(t){
    let xx=(i*97+t*(8+i%5))%W,yy=H*(.15+(i%14)*.043);
    line('#b8d2d28a',.8,xx,yy,xx-2,yy+12);
   }
+  // 前景雨丝在最后两镜头靠近观众，给湿路一个可感的距离。
+  if(stage>=4){
+   g.globalAlpha=.22;for(let i=0;i<42;i++){let x=(i*71+t*(18+i%5))%W,y=(i*43+t*(28+i%4))%H;line(i%3?'#b7d1d08a':'#e4b3a088',.8,x,y,x-3,y+H*(.025+.01*(i%3)))}g.globalAlpha=1;
+  }
  }
  if(stage===4){
   // 第五镜头，人物从画面边缘走出，留下“我们走过的路”。
@@ -558,6 +590,8 @@ function memoryDraw(t){
   for(let i=0;i<10;i++){let xx=W*(.14+i*.09)+Math.sin(t*.16+i)*12,yy=H*(.18+(i%4)*.04);oval('#d4d0cb60',xx,yy,U*.09,U*.032);}
   local(W*.35,H*.72,-.08,()=>{oval('#181727',0,-U*.18,U*.05,U*.07);poly('#171727',-U*.06,-U*.10,U*.07,-U*.10,U*.18,U*.19,-U*.18,U*.19);line('#e9a17f',U*.035,U*.01,U*.16,U*.15,U*.28);line('#e9a17f',-U*.035,U*.01,-U*.15,U*.15,-U*.07,U*.28);});
   for(let i=0;i<6;i++){let xx=W*(.45+i*.07),yy=H*.42+Math.sin(t+i)*10;line('#f0d3bd77',2,xx,yy,xx+W*.025,yy+H*.16);}
+  // 玫瑰色的碎片从画面上方落下，连接“野蔷薇”与云的变形。
+  for(let i=0;i<16;i++){let q=(t*.055+i*.071)%1,x=W*(.16+q*.72)+Math.sin(t+i)*8,y=H*(.12+q*.72);g.globalAlpha=(1-q)*.5;oval(i%2?'#d96867':'#e6a06f',x,y,2.4,1.4,(t+i)*.2)}g.globalAlpha=1;
  }
   if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }else if(memory===0){
@@ -594,21 +628,36 @@ function memoryDraw(t){
  }
  }else if(memory===4){
  const stage=Math.min(workBeats(memory)-1,storyStep),U=Math.min(W,H),cx=W*.5;
+ // 《假的烟》现在按六个镜头推进。每一镜都有远景、中景和前景，烟雾
+ // 不再只是漂浮的点，而是把人物、月亮、旧磁带和狗尾巴草串成一条叙事线。
  const sky=['#171b2b','#282238','#493047','#8d493b','#111726','#080d18'][stage];
  rect(grad(0,H,sky,'#111827','#070c15'),0,0,W,H);
- const moonX=W*(.72-.06*stage),moonY=H*(.24+.025*stage);glow(moonX,moonY,U*.18,'#efc08366');oval('#f5d79a',moonX,moonY,U*.075);
- for(let j=0;j<4;j++){let base=H*(.58+j*.055),pts=[0,H];for(let x=0;x<=W;x+=6)pts.push(x,base-U*(.06+j*.018)*(Math.sin(x/W*8+j)+.5*Math.sin(x/W*19+j*2)));pts.push(W,H);poly(['#3d4554','#303746','#222b3b','#182131'][j],...pts)}
- if(stage>=1)for(let i=0;i<18;i++){let x=W*(.1+(i%9)*.1)+Math.sin(tm*.18+i)*7,y=H*(.44+(i%3)*.035);oval('#a7a0a078',x,y,U*(.035+(i%3)*.008),U*.012)}
- local(W*.31,H*.78,-.05,()=>{oval('#111522',0,-U*.14,U*.045,U*.06);poly('#101522',-U*.07,-U*.08,U*.06,-U*.08,U*.18,U*.2,-U*.2,U*.2);line('#d59070',2,U*.035,-U*.01,U*.18,U*.14,U*.23)});
- for(let i=0;i<14;i++){let q=(tm*.16+i*.37)%1,x=W*.39+Math.sin(q*8+i)*U*.025+q*U*.16,y=H*.69-q*U*.38;g.globalAlpha=(1-q)*.24;oval('#d3c5bc',x,y,U*(.018+.012*q),U*(.010+.008*q),q*2)}g.globalAlpha=1;
+ const moonX=W*(.72-.06*stage),moonY=H*(.24+.025*stage);
+ glow(moonX,moonY,U*(.18+.018*stage),'#efc08366');oval('#f5d79a',moonX,moonY,U*.075);
+ // 远景山脉分三层缓慢漂移，制造纸片景深。
+ for(let j=0;j<4;j++){let base=H*(.58+j*.055),pts=[0,H];for(let x=0;x<=W;x+=6)pts.push(x,base-U*(.06+j*.018)*(Math.sin(x/W*8+j+tm*.015)+.5*Math.sin(x/W*19+j*2)));pts.push(W,H);poly(['#3d4554','#303746','#222b3b','#182131'][j],...pts)}
+ // 中景旧卡带的横向噪线和残留字幕，让“灰色的日子”有材质依据。
+ if(stage>=1){for(let i=0;i<24;i++){let x=(i*W*.047+tm*7)%W,y=H*(.39+(i%8)*.026);line('#c6b7ad38',1,x,y,x+W*(.06+.03*(i%3)),y)}for(let i=0;i<10;i++){let x=W*(.08+i*.095),y=H*(.45+(i%3)*.03);oval('#a7a0a078',x+Math.sin(tm*.18+i)*7,y,U*(.035+(i%3)*.008),U*.012)}}
+ // 前景摩托车轮廓会在第二镜头后逐渐显现。
+ local(W*.31,H*.78,-.05,()=>{g.globalAlpha=.92;oval('#111522',0,-U*.14,U*.045,U*.06);poly('#101522',-U*.07,-U*.08,U*.06,-U*.08,U*.18,U*.2,-U*.2,U*.2);line('#d59070',2,U*.035,-U*.01,U*.18,U*.14,U*.23);if(stage>=1){g.globalAlpha=.55;g.beginPath();g.arc(-U*.04,U*.2,U*.12,0,tau);g.strokeStyle='#b48472';g.lineWidth=2;g.stroke()}});g.globalAlpha=1;
+ // 烟雾从车边出发，先向月亮，再向观众落下。
+ const smokeCount=18+stage*9;for(let i=0;i<smokeCount;i++){let q=(tm*.16+i*.37)%1,x=W*.39+Math.sin(q*8+i)*U*(.025+.008*stage)+q*U*(.16+.018*stage),y=H*.69-q*U*(.38+.02*stage);g.globalAlpha=(1-q)*(.20+.012*stage);oval(i%3?'#d3c5bc':'#e9d7c1',x,y,U*(.016+.013*q),U*(.009+.009*q),q*2)}g.globalAlpha=1;
+ if(stage>=2){ // 烟进入月亮前，形成一条可辨识的弧线
+  g.globalAlpha=.38;g.beginPath();for(let k=0;k<=34;k++){let q=k/34,x=W*.42+q*W*.27,y=H*.55-q*H*.28+Math.sin(q*8+tm*.2)*U*.018;k?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='#d9c9c388';g.lineWidth=U*.008;g.stroke();g.globalAlpha=1;
+ }
  if(stage===0)verseAt('骑摩托的男人不会跳舞，',W*.38,H*.43,U*.035,'#e5c5a6',-.03,.9);
- if(stage===1)verseAt('他嘴里叼着一支不会熄灭的烟，',W*.52,H*.38,U*.031,'#e4c8b0',.02,.88);
+ if(stage===1){verseAt('他的嘴边永远叼着一根烟，',W*.46,H*.35,U*.032,'#e4c8b0',.02,.88);verseAt('冬天的白是灰色的。',W*.72,H*.59,U*.026,'#b9b2b0',.03,.68)}
  if(stage===2){verseAt('那支烟把云推向月亮，',W*.38,H*.34,U*.034,'#e0c6ae',-.03,.9);verseAt('像一座迟到的山。',W*.68,H*.48,U*.033,'#d9b7a1',.03,.84)}
- if(stage===3)verseAt('如果它不会熄灭，',W*.32,H*.39,U*.035,'#efc79b',-.03,.9);
- if(stage===4)verseAt('那一定是一根假的烟。',W*.51,H*.42,U*.037,'#f1d19d',.01,.94);
+ if(stage===3){verseAt('如果它不会熄灭，',W*.32,H*.39,U*.035,'#efc79b',-.03,.9);verseAt('她哈出的冷气，幻化成星子。',W*.69,H*.65,U*.026,'#d8c5bb',.03,.76)}
+ if(stage===4){
+  // 手掌与小火焰把叙事从“烟”转向记忆中的她。
+  local(W*.57,H*.68,-.12,()=>{g.globalAlpha=.7;oval('#d2a59a',0,0,U*.045,U*.035);line('#e7bba2',1,-U*.02,0,-U*.14,-U*.11);line('#e7bba2',1,U*.02,0,U*.15,-U*.10);g.globalAlpha=1;glow(0,-U*.12,U*.08,'#f6bf79aa');oval('#f7c879',0,-U*.12,U*.018,U*.035)});
+  verseAt('那一定是一根假的烟。',W*.51,H*.42,U*.037,'#f1d19d',.01,.94);
+ }
  if(stage===5){
   rect('rgba(5,8,17,.32)',0,0,W,H);line('#e8c88d99',1,W*.22,H*.74,W*.74,H*.74);
-  for(let i=0;i<9;i++){let x=W*(.23+i*.07),y=H*.72;line('#b7a76f',1,x,y,x+Math.sin(i)*5,y-U*(.08+.018*(i%3)));}
+  for(let i=0;i<13;i++){let x=W*(.20+i*.055),y=H*.72;line(i%2?'#b7a76f':'#d8bd7c',1,x,y,x+Math.sin(i+tm)*5,y-U*(.08+.018*(i%3)));}
+  for(let i=0;i<8;i++){let x=W*(.21+i*.075),y=H*.71;oval('#9a8359aa',x,y-U*.04,2,5,i*.3)}
   verseAt('那时候不会抽烟的孩子',W*.35,H*.39,U*.031,'#e0c6ad',-.03,.88);
   verseAt('嘴里总是叼着一根狗尾巴草。',W*.68,H*.53,U*.029,'#d6c3ac',.03,.86);
  }
@@ -621,6 +670,9 @@ function memoryDraw(t){
  for(let i=0;i<80;i++){let xx=(i*91.2+t*(2+i%3))%W,yy=(i*37.9%H)*.68;oval(i%5?'#f2c19a55':'#ffd9a177',xx,yy,1.2,1.2);}
  // 远景天台始终保留，镜头内容在它前面生长。
  for(let i=0;i<7;i++){let yy=H*(.35+i*.045),x=W*.1+i*W*.12;line('#d68d6b55',1,x,yy,x+W*.18,yy);}
+ // 粗糙屋顶的前后边缘把文字从背景中托出来，也让空间不再是一块平面。
+ line('#d99a72aa',2,W*.12,H*.68,W*.88,H*.68);line('#5a3a3e',5,W*.12,H*.72,W*.88,H*.72);
+ for(let i=0;i<18;i++){let x=W*(.08+(i%9)*.105),y=H*(.68+(i%2)*.018);line('#7ca16f66',1,x,y,x+Math.sin(i+t*.2)*5,y-U*(.022+.012*(i%3)));}
  if(stage===0){
   verseAt('墙坯就是墙坯，',W*.28,H*.39,f*.82,'#edc5a9',-.04,.9);
   verseAt('天台就是天台。',W*.70,H*.48,f*.82,'#e1b9a9',.03,.84);
@@ -632,19 +684,35 @@ function memoryDraw(t){
  }else if(stage===2){
   const bx=W*.5,by=H*.52;glow(bx,by,U*.18,'#f2a064aa');oval('#ffcf8c',bx,by,U*.06);
   for(let i=0;i<12;i++){let a=t*.28+i*.52,ex=bx+Math.cos(a)*U*.21,ey=by+Math.sin(a)*U*.15;line('#f5c47f99',1,bx,by,ex,ey);oval('#e9986190',ex,ey,3,2);}
+  for(let i=0;i<20;i++){let q=(t*.18+i*.051)%1,x=bx+(q-.5)*U*.56,y=by-U*(.16+q*.36);g.globalAlpha=(1-q)*.35;oval('#f6c583',x,y,1.4+(i%3),1.4+(i%2));}g.globalAlpha=1;
   verseAt('可故事没有隐喻。',W*.50,H*.39,f*.86,'#f2c99e',-.01,.95);
  }else if(stage===3){
   const bx=W*.5,by=H*.52;glow(bx,by,U*.21,'#f4a46a99');
   for(let i=0;i<9;i++){let a=t*.24+i*.7,rx=U*(.09+.015*(i%3)),ry=U*(.04+.01*(i%2)),ex=bx+Math.cos(a)*U*.19,ey=by+Math.sin(a)*U*.15;g.beginPath();g.ellipse(ex,ey,rx,ry,a,0,tau);g.strokeStyle='#f1c481aa';g.lineWidth=1.5;g.stroke();line('#f7d69a88',1,bx,by,ex,ey);}
   verseAt('物质与呼吸，',W*.29,H*.47,f*.82,'#f1c59e',-.04,.9);
   verseAt('在身体里重新排列。',W*.70,H*.62,f*.72,'#e7bfa0',.03,.86);
+  // 青苔沿着屋顶边缘缓慢长出，回应诗里“青苔也还是青苔”。
+  for(let i=0;i<16;i++){let x=W*(.16+i*.045),y=H*.68;line('#78a271aa',1,x,y,x+Math.sin(i+t*.15)*4,y-U*(.025+.012*(i%3)));}
  }else{
   const bx=W*.5,by=H*.52;glow(bx,by,U*.27,'#f5a967cc');
   local(bx,by,-.12,()=>{poly('#e78661',-U*.16,-U*.05,-U*.04,-U*.14,U*.15,-U*.07,U*.20,U*.04,U*.04,U*.15,-U*.15,U*.12);line('#ffe0a0',1,-U*.12,U*.01,U*.12,U*.01);});
   for(let i=0;i<18;i++){let a=t*.2+i*.35,xx=bx+Math.cos(a)*U*.23,yy=by+Math.sin(a)*U*.18;oval('#ffd395aa',xx,yy,2.5,1.5);}
+  for(let i=0;i<5;i++){let x=W*(.28+i*.11),y=H*.29+Math.sin(t*.32+i)*5;oval('#e2b08b88',x,y,2.2,1.1);}
  }
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }
+ // Every non-crown work gets the same quiet closing gesture. The final frame
+ // remains visible while a soft dusk veil settles over it, then the reading
+ // card appears. This keeps the works distinct in palette but consistent in
+ // rhythm and completion behavior.
+ if(memory!==0&&storyEndAt){
+  const ending=clamp((clock-storyEndAt)/1.1,0,1);
+  if(ending>0){
+   g.globalAlpha=.12+.24*ending;
+   rect('rgba(5,8,17,1)',0,0,W,H);
+   g.globalAlpha=1;
+  }
+ }
  if(memory!==0&&storyEndAt&&quote.hidden&&clock-storyEndAt>.82){
   quote.hidden=false;
   say('点击文字，进入完整原文',2600);

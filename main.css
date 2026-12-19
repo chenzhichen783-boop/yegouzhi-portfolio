@@ -50,3 +50,24 @@ dialog{position:fixed;border:none;background:#f6efde;color:#302925;width:min(100
 #path button{min-width:104px}
 @media(max-width:700px){#gallery-caption{bottom:18%;max-width:74vw;padding:6px 10px;font-size:12px;letter-spacing:.08em}.outside #near{top:12%;left:5%;width:min(74vw,340px);font-size:13px;padding:9px 12px;line-height:1.6}.outside #path{bottom:4%;gap:7px;padding:6px 7px}.outside #path button{min-width:82px;padding:10px 12px;font-size:13px}}
 @media(max-height:550px){.outside #near{top:10%;font-size:12px}#gallery-caption{bottom:15%;font-size:11px}}
+
+/* Unified reading layer. The stage caption disappears while the full text is open,
+   so a reader sees one composition at a time instead of a ghosted canvas underneath. */
+body.reading #quote,
+body.reading #cue{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.inStory #quote{max-width:min(88vw,680px);text-wrap:balance}
+body.inStory #quote span{display:block;max-width:34em;margin-inline:auto}
+body.inStory #quote small{font-family:inherit;font-weight:400;line-height:1.5;opacity:.84}
+body.crown-ending #quote span{max-width:26em}
+#reader{font-family:"Songti SC",STSong,"Noto Serif CJK SC","SimSun",serif}
+#reader article{max-width:600px;padding-left:clamp(24px,7vw,64px);padding-right:clamp(24px,7vw,64px)}
+#reader .cap{font-variant-numeric:oldstyle-nums;line-height:1.6}
+#reader h2{max-width:16em;text-wrap:balance;line-height:1.35}
+#reader p{max-width:31em;margin-left:auto;margin-right:auto;text-wrap:pretty}
+#reader .end{align-items:center}
+@media(max-width:700px){
+ body.inStory #quote{bottom:7%;max-width:90vw;font-size:clamp(16px,4.5vw,20px);line-height:1.72;padding:10px 16px}
+ body.crown-ending #quote{bottom:50%;max-width:92vw;font-size:clamp(22px,7vw,31px);padding:16px 14px}
+ #reader article{padding-left:8%;padding-right:8%}
+ #reader p{max-width:none}
+}
