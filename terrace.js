@@ -227,6 +227,9 @@ function terrace(t){
  rect('#25182655',l,u,w*.024,h)
 
  b.hidden=l>W||l+w<0||w<42||u>H
+ // Keep a cover's title attached only while that cover is large enough to read.
+ // Farther titles otherwise drift across the two blank book frames behind them.
+ b.classList.toggle('cover-near',w>=78&&u+h<H*.84)
  Object.assign(b.style,{left:l+'px',top:u+'px',width:w+'px',height:h+'px',zIndex:5-j})
  }
  for(let i=0;i<26;i++){let a=t*.27+i*1.55,x=vx+Math.sin(a*.56+i)*L*.55,y=vy+Math.cos(a*.82+i)*L*.27;oval('#ffe9ad99',x,y,1.2,1.2)}
