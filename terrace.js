@@ -233,8 +233,6 @@ function terrace(t){
  const nearest=clamp(Math.floor((z+1)/4),0,3),nearCover=covers[nearest],nearWidth=nearCover&&!nearCover.hidden?parseFloat(nearCover.style.width)||0:0
  if(nearCover&&nearWidth>=78){galleryCaption.textContent=works[order[nearest]].title;galleryCaption.classList.add('visible')}else{galleryCaption.textContent='';galleryCaption.classList.remove('visible')}
  for(let i=0;i<26;i++){let a=t*.27+i*1.55,x=vx+Math.sin(a*.56+i)*L*.55,y=vy+Math.cos(a*.82+i)*L*.27;oval('#ffe9ad99',x,y,1.2,1.2)}
- // Six corridor bays. The last two are intentionally empty placeholders for future works.
- for(let j=5;j>=4;j--){const d=4*j+3.35-z;if(d<.56)continue;let [X,Y]=P(1.13,.17,d),w=f*1.28/d,h=w*1.5,l=X-w/2,u=Y-h/2;rect('#241e2a',l-w*.04,u-w*.04,w*1.08,h+w*.09);rect('#d6b178',l,u,w,h);rect('#503d45',l+w*.08,u+h*.34,w*.84,h*.22)}
  envelope.hidden=z<13.1
  if(z>12){
  let d=21-z

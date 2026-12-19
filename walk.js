@@ -1,6 +1,6 @@
 'use strict';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let W,H,ratio,K,tm=0,clock=0,fog,scratch=0,openAt=0,spoken=-1,chip,focusTimer,storyStep=0,crownEnding=false,crownFinalVisible=false,crownEndAt=0;
+let W,H,ratio,K,tm=0,clock=0,fog,scratch=0,openAt=0,spoken=-1,chip,focusTimer,storyStep=0,storyEndAt=0,crownEnding=false,crownFinalVisible=false,crownEndAt=0;
 // The room is the hub. These adjacent thresholds let the visitor move into
 // the house instead of treating the first view as the whole world.
 let interiorSpace='main';
@@ -156,12 +156,12 @@ $('sound').onclick=()=>{sound(!playing);say(playing?'听听窗外':'声音已关
 // footer/random reading route from bypassing the staged scene and opening text directly.
 function openFalseSmoke(){
  if(memory!==-1||interiorSpace!=='main')return false
- worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
+ worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
  return true
 }
 function act(i){
  if(memory!==-1||interiorSpace!=='main')return;
- storyStep=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;document.body.classList.remove('crown-ending');
+ storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;document.body.classList.remove('crown-ending');
  if(i===4){
  if(!playing)sound(true);if(!audio)return
  radio=!radio;music.gain.setTargetAtTime(radio?1:0,audio.currentTime,.06)
@@ -181,7 +181,7 @@ function act(i){
  if(wind)wind.frequency.setTargetAtTime(i===1?2100:660,audio.currentTime,.8)
 }
 function exitStory(){
- clearTimeout(focusTimer);quote.hidden=true;memory=-1;phase=0;fog=null;storyStep=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;say()
+ clearTimeout(focusTimer);quote.hidden=true;memory=-1;phase=0;fog=null;storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;say()
  document.body.classList.remove('inStory','crown-ending')
  if(wind)wind.frequency.setTargetAtTime(440,audio.currentTime,.65)
 }
@@ -365,7 +365,7 @@ function touchMemory(x,y,first){
  }else if(memory===4){
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
   if(storyStep<beats)say('点击画面继续',2800);
-  else {quote.hidden=false;quote.querySelector('span').textContent='假的烟';quote.querySelector('small').textContent='点击进入完整原文';say('点击文字，进入完整原文',2600)}
+  else {storyEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='假的烟';quote.querySelector('small').textContent='点击进入完整原文';say('让这一帧停一会儿',1100)}
   tone([220,277,330,392,494][storyStep],1.4,.035);
  }else{
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
@@ -379,7 +379,7 @@ function touchMemory(x,y,first){
    const endings={1:'这不是一条河，是我们走过的路。',2:'变成了男人，穿裤子的云。',3:'新的肝脏会在明日长出。'};
    quote.querySelector('span').textContent=endings[memory]||works[memory].line;
    quote.querySelector('small').textContent='点击进入完整原文';
-   quote.hidden=false;
+   storyEndAt=clock;quote.hidden=true;
   }
  }
  tone([392,440,523,587,659,330,494][fan%7],1.65,.038)
@@ -415,8 +415,14 @@ function verse(str,x,y,size,color='#fff1cf'){
  paintPoem(str,x,y,size,color,0,1,Math.min(W*.68,360));
 }
 function verseAt(str,x,y,size,color='#fff1cf',angle=0,alpha=1){
- const mobile=innerWidth<700,measure=Math.min(W*(mobile?.72:.68),mobile?300:460);
- paintPoem(str,x,y,size,color,angle,alpha,measure);
+ const mobile=innerWidth<700,token=artTokens&&artTokens.get(worldSlug(memory)),zone=token&&token.textSafeZone;
+ let px=x,py=y,measure=Math.min(W*(mobile?.72:.68),mobile?300:460);
+ if(zone){
+  const pad=Math.max(14,W*.022),minX=W*zone.x+pad,maxX=W*(zone.x+zone.width)-pad,minY=H*zone.y+size,maxY=H*(zone.y+zone.height)-size;
+  px=clamp(px,minX,maxX);py=clamp(py,minY,maxY);measure=Math.min(measure,W*zone.width-pad*2);
+ }
+ if(mobile){px=clamp(px,W*.18,W*.82);py=clamp(py,H*.18,H*.82);measure=Math.min(measure,W*.68)}
+ paintPoem(str,px,py,size,color,angle,alpha,measure);
 }
 function memoryDraw(t){
  let T=Math.max(0,clock-openAt)
@@ -639,6 +645,10 @@ function memoryDraw(t){
  }
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.93,14,'#f3d9adcc');
 }
+ if(memory!==0&&storyEndAt&&quote.hidden&&clock-storyEndAt>.82){
+  quote.hidden=false;
+  say('点击文字，进入完整原文',2600);
+ }
  g.restore()
 }
 let last=0
