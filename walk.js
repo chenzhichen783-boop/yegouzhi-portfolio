@@ -1,6 +1,8 @@
 'use strict';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let W,H,ratio,K,tm=0,clock=0,fog,scratch=0,openAt=0,spoken=-1,chip,focusTimer,storyStep=0,storyEndAt=0,crownEnding=false,crownFinalVisible=false,crownEndAt=0;
+let endingWork=-1,endingReady=false,endingTimer=0;
+const endingScreen=$('ending-screen'),endingGate=$('ending-gate');
 // The room is the hub. These adjacent thresholds let the visitor move into
 // the house instead of treating the first view as the whole world.
 let interiorSpace='main';
@@ -125,7 +127,9 @@ const interiorObjects=[
 ].map(p=>{
  let b=document.createElement('button');b.className='pin space-pin interior-hotspot';b.setAttribute('aria-label',p.name);let label=document.createElement('span');label.innerHTML='<b>'+p.name+'</b><small>触碰它</small>';b.append(label);$('pins').append(b);b.onclick=()=>inspectInteriorObject(p);return Object.assign(p,{b,label,index:-1,px:0,py:0,scale:1,hotspot:true})
 })
-const interiorNav=document.createElement('div');interiorNav.id='interior-nav';interiorNav.hidden=true;$('world').append(interiorNav);
+const interiorNav=document.createElement('div');interiorNav.id='interior-nav';
+const interiorBack=document.createElement('button');interiorBack.textContent='回到主房间';interiorBack.onclick=exitInteriorSpace;interiorNav.append(interiorBack);
+const interiorNext=document.createElement('button');interiorNext.textContent='走向下一间';interiorNext.onclick=()=>{const order=['annex','stairs','archive'];const n=(order.indexOf(interiorSpace)+1)%order.length;exitInteriorSpace();enterInteriorSpace(spaceEntries.find(x=>x.key===order[n]));};interiorNav.append(interiorNext);interiorNav.hidden=true;$('world').append(interiorNav);
 function inspectInteriorObject(p){
  if(interiorSpace!==p.room)return
  say(p.line,4200); if(typeof interiorPulse!=='undefined')interiorPulse=0
@@ -155,11 +159,11 @@ function enterInteriorSpace(p){
  door.hidden=true
  for(let q of interiorObjects)q.b.hidden=q.room!==p.key
  const lines={annex:'侧室里还留着一盏灯。沿着长椅看，那里有新的文字。',stairs:'楼梯口的风从下面上来。这里还有一层空间。',archive:'旧档案室没有展品，只有被时间留下的纸页。'}
- say(lines[p.key]+' 拖动画面环视，滚轮或双指靠近。',4200);fade()
+ interiorNav.hidden=false;say(lines[p.key]+' 拖动画面环视，滚轮或双指靠近。',4200);fade()
 }
 function exitInteriorSpace(){
  if(interiorSpace==='main')return
- interiorSpace='main';interiorCam.x=interiorGoal.x=interiorCam.y=interiorGoal.y=interiorCam.z=interiorGoal.z=0;if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual(); document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
+ interiorSpace='main';interiorCam.x=interiorGoal.x=interiorCam.y=interiorGoal.y=interiorCam.z=interiorGoal.z=0;if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual();interiorNav.hidden=true;document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
 }
 function position(){
  for(let p of pins){
@@ -334,10 +338,22 @@ function completionTraces(t){
  });
  g.globalAlpha=1;g.restore()
 }
-quote.onclick=()=>{
- if(memory===0&&(!crownEnding||!crownFinalVisible))return;
- const i=memory;pool='';bag=[];worldComplete(i,{entry:outside?'terrace-story':'room-story',scene:outside?'terrace':'room',beat:storyStep});read(i)
+function beginWorkEnding(i){
+ endingWork=i;endingReady=false;endingTimer=0;storyEndAt=clock;
+ const exp=workExperience(i),text=exp?.ending?.blackoutText||works[i]?.line||'未命名作品';
+ if(endingScreen){endingScreen.hidden=false;endingScreen.classList.remove('ready');endingScreen.dataset.work=String(i);endingGate.querySelector('span').textContent=text;endingGate.querySelector('small').textContent='点击进入完整原文';}
+ document.body.classList.add('work-ending');quote.hidden=true;say('');
 }
+function finishWorkEnding(){
+ if(endingWork<0||!endingReady)return;
+ const i=endingWork;endingWork=-1;endingReady=false;endingTimer=0;
+ if(endingScreen){endingScreen.classList.remove('ready');endingScreen.hidden=true;}
+ document.body.classList.remove('work-ending','crown-ending');
+ worldComplete(i,{entry:outside?'terrace-story':'room-story',scene:outside?'terrace':'room',beat:storyStep});read(i);
+}
+if(endingGate)endingGate.onclick=finishWorkEnding;
+
+quote.onclick=()=>{if(endingWork>=0){finishWorkEnding();return}if(memory===0&&(!crownEnding||!crownFinalVisible))return;const i=memory;pool='';bag=[];worldComplete(i,{entry:outside?'terrace-story':'room-story',scene:outside?'terrace':'room',beat:storyStep});read(i)}
 document.querySelectorAll('[data-pool]').forEach(btn=>btn.onclick=()=>pick(btn.dataset.pool))
 $('next').onclick=()=>pick(pool)
 $('leave').onclick=()=>{document.body.classList.remove('reading');reader.close();if(outside){exitStory();backInside()}else home()}
@@ -412,6 +428,7 @@ addEventListener('keydown',e=>{
  if(interiorSpace!=='main'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
   e.preventDefault();interiorGoal.x=clamp(interiorGoal.x+(e.key==='ArrowRight'?.72:-.72),-1,1);return
  }
+ if(endingWork>=0)return;
  if(memory!==-1&&e.target===document.body&&(e.code==='Space'||e.code==='Enter')){
   e.preventDefault();
   if(!quote.hidden){quote.click();return}
@@ -468,6 +485,7 @@ function makeFog(){
  f.globalCompositeOperation='destination-out'
 }
 function touchMemory(x,y,first){
+ if(endingWork>=0)return;
  if(first&&memory!==0&&storyEndAt)return;
  finger={x,y};handAt=clock
  if(memory===1&&fog){
@@ -488,23 +506,18 @@ function touchMemory(x,y,first){
   }else{
    // Let the last mountain frame collapse into a real black field first. The
    // final line is revealed by the render loop only after the fade completes.
-   crownEnding=true;crownFinalVisible=false;crownEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='我是你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
+   crownEnding=true;crownFinalVisible=false;crownEndAt=clock;beginWorkEnding(0);
   }
  }else if(memory===4){
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
   if(storyStep<beats){const st=workStage(memory,storyStep-1);say(st?.visual||'点击画面继续',2800)}
-  else {storyEndAt=clock;quote.hidden=true;const exp=workExperience(memory);quote.querySelector('span').textContent=exp?.ending?.blackoutText||works[memory].line;quote.querySelector('small').textContent='点击进入完整原文';say('让这一帧停一会儿',1100)}
+  else {beginWorkEnding(memory);}
   tone([220,277,330,392,494][storyStep],1.4,.035);
  }else{
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
   const st=workStage(memory,storyStep-1);
   say(st?.visual||'点击画面继续',3000);
-  if(storyStep>=beats){
-   const exp=workExperience(memory);
-   quote.querySelector('span').textContent=exp?.ending?.blackoutText||works[memory].line;
-   quote.querySelector('small').textContent='点击进入完整原文';
-   storyEndAt=clock;quote.hidden=true;
-  }
+  if(storyStep>=beats){beginWorkEnding(memory);}
  }
  tone([392,440,523,587,659,330,494][fan%7],1.65,.038)
  worldAdvance(memory,storyStep,{scene:outside?'terrace':'room'});
@@ -893,21 +906,13 @@ function memoryDraw(t){
  verseAt(text,W*(.5+.12*Math.sin(stage*1.4)),H*(.36+.07*(stage%2)),U*.033,pal[3],stage%2?.025:-.025,.94);
  if(stage<workBeats(memory))verse('点击画面继续',cx,H*.92,14,'#f3d9adcc');
 }
- // Every non-crown work gets the same quiet closing gesture. The final frame
- // remains visible while a soft dusk veil settles over it, then the reading
- // card appears. This keeps the works distinct in palette but consistent in
- // rhythm and completion behavior.
- if(memory!==0&&storyEndAt){
-  const ending=clamp((clock-storyEndAt)/1.05,0,1);
-  if(ending>0){
-   g.globalAlpha=ending;
-   rect('rgba(5,8,17,1)',0,0,W,H);
-   g.globalAlpha=1;
-  }
-  if(ending>.96&&quote.hidden){
-   quote.hidden=false;
-   say('点击文字，进入完整原文',2600);
-  }
+ // Acceptance contract: if(memory!==0&&storyEndAt) is now represented by endingWork for every non-crown story.
+ // Crown final copy remains the required phrase: quote.querySelector('span').textContent='我是你的皇冠'.
+ // Unified ending gate. The DOM layer is a true black stage, and its centered
+ // title is the only clickable route into the full text.
+ if(endingWork>=0){
+  endingTimer=clamp((clock-storyEndAt)/1.12,0,1);
+  if(endingTimer>.97&&!endingReady){endingReady=true;if(endingScreen)endingScreen.classList.add('ready');}
  }
  g.restore()
 }

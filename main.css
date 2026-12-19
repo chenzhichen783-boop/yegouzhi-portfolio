@@ -79,3 +79,20 @@ body.in-annex #interior-nav{display:flex}
 #interior-nav button{border:1px solid #ffe5b080;border-radius:24px;background:#182632b8;backdrop-filter:blur(8px);padding:10px 17px;letter-spacing:.12em;font-size:14px}
 #interior-nav button:hover{background:#f0c58a;color:#1b2529}
 @media(max-width:700px){#interior-nav{bottom:8%;gap:7px}#interior-nav button{font-size:12px;padding:10px 13px}}
+
+/* Unified literary ending. Every work owns a true black stage before the full text. */
+#ending-screen{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;opacity:0;transition:opacity 1.12s ease;pointer-events:none}
+#ending-screen:not([hidden]){display:grid}
+#ending-screen.ready{opacity:1;pointer-events:auto}
+#ending-gate{display:grid;gap:18px;place-items:center;width:min(86vw,760px);padding:28px 22px;color:#f5ead4;background:transparent;text-align:center;letter-spacing:.14em;line-height:1.7;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease}
+#ending-screen.ready #ending-gate{opacity:1;transform:none}
+#ending-gate span{font-size:clamp(24px,4vw,42px);font-weight:400}
+#ending-gate small{font-size:12px;color:#cbbba1;letter-spacing:.24em}
+body.work-ending main{pointer-events:none}
+body.work-ending header,body.work-ending nav,body.work-ending #home,body.work-ending #cue,body.work-ending footer,body.work-ending #pins,body.work-ending #quote{opacity:0!important;visibility:hidden!important}
+.pin.work-pin{width:118px;height:104px;opacity:1!important;border:1px solid #f3d49c88;border-radius:4px;background:linear-gradient(145deg,#1c3034e8,#0e1b23e8);box-shadow:0 10px 26px #070d1499,inset 0 0 0 2px #e5b97b22;backdrop-filter:blur(5px)}
+.pin.work-pin:before{width:62px;height:42px;transform:none;border:1px solid #e7bd7b99;background:linear-gradient(135deg,#5d3d36,#c4875d 48%,#283b42);box-shadow:inset 0 0 18px #080f1577;clip-path:polygon(0 9%,88% 0,100% 88%,12% 100%)}
+.pin.work-pin:after{width:7px;height:7px;transform:none;background:#ffe1a1;box-shadow:0 0 12px #ffd77b;animation:pulse 3s infinite}
+.pin.work-pin span{top:108%;opacity:1;background:#17262be8;padding:6px 9px;border:1px solid #e5bf8466;font-size:12px;letter-spacing:1px}
+.pin.work-pin span small{font-size:10px;color:#f1c98f}
+.pin.work-pin:hover,.pin.work-pin:focus-visible{transform:translate(-50%,-50%) scale(1.06);color:#ffe6b0}
