@@ -680,9 +680,9 @@ function memoryDraw(t){
  }else{
   for(let i=0;i<210;i++){let xx=(i*83.17%W),yy=(i*47.39%H)*.62;oval(i%5?'#ffedc185':'#fff5d9b8',xx,yy,1+(i%3)*.42,1+(i%3)*.42)}
  }
- if(stage<5){glow(cx,moonY,R*.38,stage===4?'#a7c0b599':'#ffb66d6e');oval(stage===0?'#eb7348':stage===4?'#a4b2af':'#ffe2a0',cx,moonY,R*(stage===0?.22:.185));}else{glow(cx,moonY,R*.36,'#fdc06a55');oval('#f6c778',cx,moonY,R*.16)}
+ if(stage>=2&&stage<5){glow(cx,moonY,R*.38,stage===4?'#a7c0b599':'#ffb66d6e');oval(stage===4?'#a4b2af':'#ffe2a0',cx,moonY,R*.185);}else{glow(cx,moonY,R*.36,'#fdc06a55');oval('#f6c778',cx,moonY,R*.16)}
  const ridge=(base,amp,col,shift)=>{let pts=[0,H];for(let xx=0;xx<=W+4;xx+=4){let n=xx/W*9+shift;pts.push(xx,base-amp*(.48+.30*Math.sin(n)+.18*Math.sin(n*2.35)+.07*Math.cos(n*5.2)))}pts.push(W,H);poly(col,...pts)};
- const count=stage===0?3:6;for(let j=0;j<count;j++){let grow=stage===1?clamp((clock-openAt-.3)/1.5,0,1):1;ridge(horizon+R*.035*j,R*(.08+j*.028)*grow,['#728990','#466478','#284859','#1f3b47','#122d38','#101f28'][j],1.4+j*.7)}
+ const count=stage>=2?(stage===0?3:6):0;for(let j=0;j<count;j++){let grow=stage===1?clamp((clock-openAt-.3)/1.5,0,1):1;ridge(horizon+R*.035*j,R*(.08+j*.028)*grow,['#728990','#466478','#284859','#1f3b47','#122d38','#101f28'][j],1.4+j*.7)}
  const y=H*.64,top=horizon-R*.18;
  if(stage>=2){let s=clamp((clock-openAt-.25)/1.2,0,1);local(cx,y-R*.02,0,()=>{g.scale(R*.0012*s,R*.0012*s);let v=[[-125,-11],[-62,-115],[31,-128],[116,-47],[96,62],[22,128],[-74,91]];for(let k=0;k<7;k++){let A=v[k],B=v[(k+1)%7];poly(['#345563','#8aaca4','#f5dd9e','#bb6845','#544057','#27354c','#1e3042'][k],...A,...B,12,6);line('#fff3b84a',1,...A,...B,12,6)}});glow(cx,y,R*.18,'#f4c87655');}
  if(stage>=2){let vul=clamp((clock-openAt-.25)/1.25,0,1),L=R*(.24+.10*vul),Y=R*(.24+.20*vul);glow(cx,top,R*.28,'#ffaf4477');poly('#f1bd76',cx-L,y,cx-L*.68,y-Y*.18,cx-L*.48,y-Y*.22,cx-L*.22,y-Y*.81,cx+L*.1,y-Y,cx-L*.11,y-Y*.45,cx-L*.12,y-Y*.2);poly('#56363b',cx+L*.1,y-Y,cx+L*.49,y-Y*.37,cx+L*.59,y-Y*.28,cx+L,y,cx+L*.26,y-Y*.18);for(let i=0;i<(stage>=3?146:18);i++){let u=(clock*.36+i*.681)%1,dx=R*.024*Math.sin(i*3)*u*8,dy=R*(-u*.75+u*u*.88)*(.35+(i%9)/12);line(i%3?'#ffc85a':'#f66c36',.6+(i%4)*.35,cx+dx,top+dy,cx+dx*.95,top+dy+.5)}for(let i=0;i<8;i++){let by=top-R*(.08+.06*i);oval(i%2?'#d77a60':'#f4bc78',cx+Math.sin(i*3.7+clock*.16)*R*(.05+.02*i),by,R*(.018+.008*(i%3)),R*(.035+.01*(i%4)));}}
@@ -691,8 +691,7 @@ function memoryDraw(t){
  const lines=['你说你是一块石头，','一块不会说话的石头，一块光秃秃的萤石','从一块石头变成了一座山，','地壳运动，引来了火山的喷发，','我独自淋了一场两百万年的暴雨','你凑近我，将手环绕在我的脖颈，','“于是环绕的山脉就成为了地球的皇冠”'];
  if(!crownEnding){
   let f=clamp(R*.036,18,30);
-  if(stage===0)verseAt('你说你是一块石头，',W*.33,H*.63,f*.86,'#f4d5a0',-.035,.92);
-  else if(stage===1){verseAt('一块不会说话的石头，',W*.28,H*.47,f*.72,'#d9e2d0',-.04,.86);verseAt('一块光秃秃的萤石',W*.72,H*.57,f*.68,'#f2c886',.03,.9)}
+  if(stage===1){verseAt('一块不会说话的石头，',W*.28,H*.47,f*.72,'#d9e2d0',-.04,.86);verseAt('一块光秃秃的萤石',W*.72,H*.57,f*.68,'#f2c886',.03,.9)}
   else if(stage===2)verseAt('从一块石头变成了一座山，',W*.53,H*.49,f*.82,'#f4c88f',-.02,.92);
   else if(stage===3){verseAt('地壳运动，',W*.25,H*.34,f*.78,'#f4b36e',-.05,.9);verseAt('引来了火山的喷发，',W*.74,H*.43,f*.76,'#f8d09a',.04,.86)}
   else if(stage===4){verseAt('我独自淋了一场',W*.28,H*.31,f*.78,'#cfe0df',-.04,.86);verseAt('两百万年的暴雨',W*.73,H*.42,f*.8,'#dce9df',.03,.9)}
