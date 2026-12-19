@@ -6,7 +6,16 @@ let W,H,ratio,K,tm=0,clock=0,fog,scratch=0,openAt=0,spoken=-1,chip,focusTimer,st
 let interiorSpace='main';
 // Independent rooms have their own small camera. A room is only a room when
 // the visitor can move through more than one view inside it.
-let interiorCam={x:0,y:0},interiorGoal={x:0,y:0};
+let interiorCam={x:0,y:0,z:0},interiorGoal={x:0,y:0,z:0};
+function constrainInterior(){
+ interiorGoal.z=clamp(interiorGoal.z,0,.42);
+ interiorGoal.x=clamp(interiorGoal.x,-520+interiorGoal.z*120,520-interiorGoal.z*120);
+ interiorGoal.y=clamp(interiorGoal.y,-180,interiorGoal.z*210+120);
+}
+function projectInterior(d,x=0,y=0){
+ const k=K*d/(d-interiorCam.z);
+ return [k,W/2+k*(x-interiorCam.x)*.82,H/2+k*(y-interiorCam.y)*.72];
+}
 let completedWorks=new Set();
 try{completedWorks=new Set(JSON.parse(localStorage.getItem('yegouzhi-completed')||'[]').map(Number))}catch{}
 const view={x:0,y:0,z:0},goal={...view},drift={x:0,y:0},cursor={x:0,y:0},held=new Set(),pointers=new Map()
@@ -25,7 +34,9 @@ const worldWorkMotifs=registry?Object.fromEntries(registry.all().map(w=>[w.id,w.
  'false-smoke':['smoke','motorcycle','moon','mountain','dog-tail-grass']
 }
 function worldSlug(i){return worldWorkSlugs[i]||''}
-function workBeats(i){const slug=worldSlug(i);return artTokens&&artTokens.get(slug)?.beats||registry&&registry.get(i)?.story?.beats||4}
+function workExperience(i){const id=worldSlug(i);return window.YGWorkExperience&&YGWorkExperience.get(id)}
+function workBeats(i){const exp=workExperience(i),slug=worldSlug(i);return exp?.beats||artTokens&&artTokens.get(slug)?.beats||registry&&registry.get(i)?.story?.beats||4}
+function workStage(i,n){const exp=workExperience(i);return exp&&exp.stages[n]?exp.stages[n]:null}
 function worldDiscover(i,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.discover(slug,meta):null}
 function worldAdvance(i,beat,meta={}){const slug=worldSlug(i);return slug&&window.YegWorld?YegWorld.advance(slug,beat,meta):null}
 function worldComplete(i,meta={}){
@@ -86,18 +97,13 @@ const spaceEntries=[
 // Each room has one quiet object that can be touched. These are interactions
 // with the place itself, separate from the literary work animation.
 const interiorObjects=[
- {room:'annex',name:'长椅上的手稿',line:'纸页还温着。有人刚刚把一句话写到一半。',x:.52,y:.67},
- {room:'stairs',name:'楼梯下的风',line:'风从更低的地方上来，带着旧木头和雨的味道。',x:.27,y:.46},
- {room:'archive',name:'玻璃柜里的句子',line:'没有标题的句子也被好好保存着。',x:.72,y:.43}
+ {room:'annex',name:'画架上的手稿',line:'纸页还温着。有人刚刚把一句话写到一半。',x:0,y:312,d:.66,w:120,h:105},
+ {room:'stairs',name:'楼梯下的风',line:'风从更低的地方上来，带着旧木头和雨的味道。',x:-300,y:330,d:.60,w:130,h:120},
+ {room:'archive',name:'玻璃柜里的句子',line:'没有标题的句子也被好好保存着。',x:390,y:180,d:.82,w:130,h:180}
 ].map(p=>{
  let b=document.createElement('button');b.className='pin space-pin interior-hotspot';b.setAttribute('aria-label',p.name);let label=document.createElement('span');label.innerHTML='<b>'+p.name+'</b><small>触碰它</small>';b.append(label);$('pins').append(b);b.onclick=()=>inspectInteriorObject(p);return Object.assign(p,{b,label,index:-1,px:0,py:0,scale:1,hotspot:true})
 })
-const interiorNav=document.createElement('div');interiorNav.id='interior-nav';
-const interiorLeft=document.createElement('button');interiorLeft.textContent='看左侧';interiorLeft.setAttribute('aria-label','看独立空间左侧');
-const interiorRight=document.createElement('button');interiorRight.textContent='看右侧';interiorRight.setAttribute('aria-label','看独立空间右侧');
-interiorNav.append(interiorLeft,interiorRight);$('world').append(interiorNav);
-interiorLeft.onclick=()=>{if(interiorSpace!=='main')interiorGoal.x=clamp(interiorGoal.x-.72,-1,1)};
-interiorRight.onclick=()=>{if(interiorSpace!=='main')interiorGoal.x=clamp(interiorGoal.x+.72,-1,1)};
+const interiorNav=document.createElement('div');interiorNav.id='interior-nav';interiorNav.hidden=true;$('world').append(interiorNav);
 function inspectInteriorObject(p){
  if(interiorSpace!==p.room)return
  say(p.line,4200); if(typeof interiorPulse!=='undefined')interiorPulse=0
@@ -113,24 +119,25 @@ function positionSpacePins(){
  }
  for(let p of interiorObjects){
   if(interiorSpace!==p.room||outside||memory!==-1){p.b.hidden=true;continue}
-  const x=W*p.x,y=H*p.y
-  p.px=x;p.py=y;p.scale=1
-  p.b.hidden=false;p.b.style.left=x+'px';p.b.style.top=y+'px'
+  const [s,x,y]=projectInterior(p.d||.72,p.x,p.y)
+  p.px=x;p.py=y;p.scale=s
+  const on=x>24&&x<W-24&&y>86&&y<H-120
+  p.b.hidden=!on;p.b.style.left=x+'px';p.b.style.top=y+'px'
  }
 }
 function enterInteriorSpace(p){
  if(outside||memory!==-1||interiorSpace!=='main')return
- interiorSpace=p.key;interiorCam.x=interiorGoal.x=0;interiorCam.y=interiorGoal.y=0;setInteriorSpaceVisual(p.key==='annex'?2:p.key==='stairs'?3:1);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
+ interiorSpace=p.key;interiorCam.x=interiorGoal.x=0;interiorCam.y=interiorGoal.y=0;interiorCam.z=interiorGoal.z=0;setInteriorSpaceVisual(p.key==='annex'?2:p.key==='stairs'?3:1);held.clear();move(p.tx,p.ty,p.tz);document.body.classList.add('in-annex');
  for(let q of pins)q.b.hidden=true
  for(let q of spaceEntries)q.b.hidden=true
  door.hidden=true
  for(let q of interiorObjects)q.b.hidden=q.room!==p.key
  const lines={annex:'侧室里还留着一盏灯。沿着长椅看，那里有新的文字。',stairs:'楼梯口的风从下面上来。这里还有一层空间。',archive:'旧档案室没有展品，只有被时间留下的纸页。'}
- say(lines[p.key],4200);fade()
+ say(lines[p.key]+' 拖动画面环视，滚轮或双指靠近。',4200);fade()
 }
 function exitInteriorSpace(){
  if(interiorSpace==='main')return
- interiorSpace='main';interiorCam.x=interiorGoal.x=interiorCam.y=interiorGoal.y=0;if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual(); document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
+ interiorSpace='main';interiorCam.x=interiorGoal.x=interiorCam.y=interiorGoal.y=interiorCam.z=interiorGoal.z=0;if(typeof clearInteriorSpaceVisual==='function')clearInteriorSpaceVisual(); document.body.classList.remove('in-annex');held.clear();move(0,0,0);say();fade()
 }
 function position(){
  for(let p of pins){
@@ -150,7 +157,7 @@ function position(){
 function hit(x,y){
  return pins.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<p.w*p.scale&&Math.abs(p.py-y)<p.h*p.scale)
  .concat(spaceEntries.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<p.w*p.scale&&Math.abs(p.py-y)<p.h*p.scale))
- .concat(interiorObjects.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<42&&Math.abs(p.py-y)<42))
+ .concat(interiorObjects.filter(p=>!p.b.hidden&&Math.abs(p.px-x)<(p.w||80)*p.scale&&Math.abs(p.py-y)<(p.h||80)*p.scale))
  .sort((a,b)=>Math.hypot(a.px-x,a.py-y)-Math.hypot(b.px-x,b.py-y))[0]
 }
 let audio,master,wind,music,playing=false,bar=0
@@ -192,7 +199,7 @@ $('sound').onclick=()=>{sound(!playing);say(playing?'听听窗外':'声音已关
 // footer/random reading route from bypassing the staged scene and opening text directly.
 function openFalseSmoke(){
  if(memory!==-1||interiorSpace!=='main')return false
- worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent='骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
+ worldDiscover(4,{entry:'terrace-letter',scene:'terrace'});clearTimeout(focusTimer);storyStep=0;storyEndAt=0;crownEnding=false;crownFinalVisible=false;crownEndAt=0;memory=4;openAt=performance.now()/1000;phase=0;scratch=0;progress=0;handAt=-8;drips=[];spoken=-1;quote.hidden=true;document.body.classList.add('inStory');move(-210,-42,.70);quote.querySelector('span').textContent=workStage(4,0)?.text||'骑摩托的男人不会跳舞，';quote.querySelector('small').textContent='《假的烟》';say('点击画面，让烟先出现',3200);tone(220,2.2,.038);
  return true
 }
 function act(i){
@@ -307,8 +314,9 @@ canvas.onpointermove=e=>{
  pointers.set(e.pointerId,{x,y})
  if(memory!==-1){touchMemory(x,y,false);return}
  if(interiorSpace!=='main'){
+  if(pointers.size>=2){let n=pinchDist();interiorGoal.z=clamp(interiorGoal.z+(n-dist)*.0022,0,.42);dist=n;constrainInterior();return}
   let dx=x-last.x,dy=y-last.y;travel+=Math.hypot(dx,dy);
-  if(travel>4){interiorGoal.x=clamp(interiorGoal.x-dx/W*1.8,-1,1);interiorGoal.y=clamp(interiorGoal.y-dy/H*1.2,-.65,.65);say()}
+  if(travel>4){interiorGoal.x-=dx/K*(1-interiorGoal.z*.42);interiorGoal.y-=dy/K*(1-interiorGoal.z*.42);constrainInterior();say()}
   return
  }
  if(outside){
@@ -337,6 +345,7 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);lastTouch=null}
 canvas.onwheel=e=>{e.preventDefault();if(memory!==-1){if(e.deltaY>20)home();return}
+ if(interiorSpace!=='main'){interiorGoal.z=clamp(interiorGoal.z-clamp(e.deltaY,-125,125)*.0018,0,.42);constrainInterior();return}
  if(outside){walkTo(target+clamp(e.deltaY,-110,110)*.009);return}
  if(goal.z>.65&&e.deltaY<0){outDoor();return}
  goal.z-=clamp(e.deltaY,-125,125)*.0012;constrain()
@@ -364,15 +373,23 @@ function step(dt){
  if(outside&&memory===-1){if($('home').title!=='回到屋里'){$('home').title='回到屋里';$('home').setAttribute('aria-label','回到屋里')}document.body.classList.add('away');onTerrace(dt);return}
  if(!reader.open&&!help.open){
  let key=(a,b)=>+(held.has(a)||held.has(b))
- goal.x+=dt*430*(key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'))
- goal.z+=dt*.49*(key('KeyW','ArrowUp')-key('KeyS','ArrowDown'))
- if(goal.z>.715&&memory===-1){outDoor();return}
+ if(interiorSpace!=='main'){
+  interiorGoal.x+=dt*330*(key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'))
+  interiorGoal.y+=dt*250*(key('KeyS','ArrowDown')-key('KeyW','ArrowUp'))
+  interiorGoal.z+=dt*.42*(key('KeyW','ArrowUp')-key('KeyS','ArrowDown'))
+  constrainInterior()
+ }else{
+  goal.x+=dt*430*(key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'))
+  goal.z+=dt*.49*(key('KeyW','ArrowUp')-key('KeyS','ArrowDown'))
+  if(goal.z>.715&&memory===-1){outDoor();return}
   constrain()
+ }
  }
  let a=reduce?1:1-Math.exp(-dt*(pointers.size?20:5))
  if(interiorSpace!=='main'){
   interiorCam.x+=(interiorGoal.x-interiorCam.x)*a;
   interiorCam.y+=(interiorGoal.y-interiorCam.y)*a;
+  interiorCam.z+=(interiorGoal.z-interiorCam.z)*a;
  }
  for(let k of ['x','y','z'])view[k]+=(goal[k]-view[k])*a
  for(let k of ['x','y'])drift[k]+=((reduce?0:cursor[k])-drift[k])*a*.62
@@ -408,8 +425,8 @@ function touchMemory(x,y,first){
   if(crownEnding)return;
   if(storyStep<6){
    storyStep++;progress=storyStep/6;
-   const lines=['你说你是一块石头，','一块不会说话的石头，一块光秃秃的萤石','从一块石头变成了一座山，','地壳运动，引来了火山的喷发，','我独自淋了一场两百万年的暴雨','你凑近我，将手环绕在我的脖颈，','“于是环绕的山脉就成为了地球的皇冠”'];
-   quote.querySelector('span').textContent=lines[storyStep];
+   const st=workStage(0,storyStep-1);
+   quote.querySelector('span').textContent=st?.text||'点击画面继续';
    say(storyStep<6?'点击画面继续':'点击画面，让画面归于黑暗',3200);
   }else{
    // Let the last mountain frame collapse into a real black field first. The
@@ -418,20 +435,16 @@ function touchMemory(x,y,first){
   }
  }else if(memory===4){
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
-  if(storyStep<beats)say('点击画面继续',2800);
-  else {storyEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='假的烟';quote.querySelector('small').textContent='点击进入完整原文';say('让这一帧停一会儿',1100)}
+  if(storyStep<beats){const st=workStage(memory,storyStep-1);say(st?.visual||'点击画面继续',2800)}
+  else {storyEndAt=clock;quote.hidden=true;const exp=workExperience(memory);quote.querySelector('span').textContent=exp?.ending?.blackoutText||works[memory].line;quote.querySelector('small').textContent='点击进入完整原文';say('让这一帧停一会儿',1100)}
   tone([220,277,330,392,494][storyStep],1.4,.035);
  }else{
   const beats=workBeats(memory);storyStep=Math.min(beats,storyStep+1);progress=Math.min(1,storyStep/beats);
-  const prompts={
-   1:['擦开一小块雾','看见路灯落进水里','沿着湿漉漉的路走','让这条夜河慢慢显形','让两个人的背影退进雨里','让路面成为我们走过的路'],
-   2:['抬头看云','让烟变成云','云遮住月亮一点','看她变成一朵穿裤子的云','让月亮和身体一起沉下去'],
-   3:['撕开纸面','按住胸口的火','让新的器官发芽','让家族和青苔一起生长','把明天放进身体里']
-  }[memory]||[];
-  say(prompts[Math.min(storyStep-1,prompts.length-1)]||'点击画面继续',3000);
+  const st=workStage(memory,storyStep-1);
+  say(st?.visual||'点击画面继续',3000);
   if(storyStep>=beats){
-   const endings={1:'这不是一条河，是我们走过的路。',2:'变成了男人，穿裤子的云。',3:'新的肝脏会在明日长出。'};
-   quote.querySelector('span').textContent=endings[memory]||works[memory].line;
+   const exp=workExperience(memory);
+   quote.querySelector('span').textContent=exp?.ending?.blackoutText||works[memory].line;
    quote.querySelector('small').textContent='点击进入完整原文';
    storyEndAt=clock;quote.hidden=true;
   }
