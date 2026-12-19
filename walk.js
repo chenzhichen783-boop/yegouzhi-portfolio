@@ -23,7 +23,10 @@ function worldAdvance(i,beat,meta={}){const slug=worldSlug(i);return slug&&windo
 function worldComplete(i,meta={}){
  const slug=worldSlug(i);if(!slug||!window.YegWorld)return null
  const w=works[i]||{};
- return YegWorld.complete(slug,{title:w.title,form:i===0||i===3||i===4?'poem':'essay',motifs:worldWorkMotifs[slug]||[],...meta})
+ // A work becomes complete only after the reader explicitly opens the full text.
+ // Keep the legacy trace in sync here so the room changes at the same moment.
+ completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
+ return YegWorld.complete(slug,{title:w.title,form:i===0||i===3||i===4?'poem':'essay',motifs:worldWorkMotifs[slug]||[],echoKind:i===0?'earth-crown-mineral':'completed-work',...meta})
 }
 function resize(){
  W=innerWidth;H=innerHeight;ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4200000/(W*H)));
@@ -196,17 +199,25 @@ function read(i){
  if(i===4 && memory!==4){openFalseSmoke();return}
  let w=works[i];previous=i
  worldDiscover(i,{entry:outside?'terrace-cover':'direct-read',scene:outside?'terrace':'room'});
- completedWorks.add(i);try{localStorage.setItem('yegouzhi-completed',JSON.stringify([...completedWorks]))}catch{}
  reader.querySelector('h2').textContent=w.title;reader.querySelector('.cap').textContent='野狗智　 /　 '+w.kind
  $('text').replaceChildren(...w.body.split('\n\n').map(txt=>{let p=document.createElement('p');p.textContent=txt;return p}))
  $('next').textContent=pool==='诗歌'?'再读一首':'再读一篇'
  if(!reader.open)reader.showModal();reader.scrollTop=0;reader.querySelector('.close').focus({preventScroll:true})
 }
 function completionTraces(t){
- if(memory!==-1||outside||!completedWorks.size)return
+ if(memory!==-1||outside||(!completedWorks.size&&!(window.YegWorld&&YegWorld.isCompleted('earth-crown'))))return
  g.save();g.setTransform(ratio,0,0,ratio,0,0);let U=Math.min(W,H),a=.22+.08*Math.sin(t*.7);
- if(completedWorks.has(0)){
-  let x=W*.72,y=H*.31;g.globalAlpha=a;g.strokeStyle='#f6d18b';g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,U*.075,U*.025,-.22,0,tau);g.stroke();g.globalAlpha=a*.45;g.beginPath();g.ellipse(x,y,U*.095,U*.032,-.22,0,tau);g.stroke();
+ if(completedWorks.has(0)||(window.YegWorld&&YegWorld.isCompleted('earth-crown'))){
+  // The first collected work leaves a physical trace on the desk. It is drawn
+  // in room coordinates so it moves with the camera instead of becoming a HUD.
+  let [ds,ddx,ddy]=project(.90),x=ddx+ds*1160,y=ddy+ds*697;
+  const r0=Math.max(12,U*.026*ds/.55), pulse=1+.07*Math.sin(t*1.1);
+  g.globalAlpha=.16+.08*Math.sin(t*.7);glow(x,y-r0*.55,r0*3.1,'#f6d18b66');
+  g.globalAlpha=.48;g.strokeStyle='#f6d18b';g.lineWidth=Math.max(.8,1.25*ds/.55);g.beginPath();g.ellipse(x,y-r0*.52,r0*1.35,r0*.34,-.18,0,tau);g.stroke();
+  g.globalAlpha=.82;g.fillStyle='#e5c78b';g.beginPath();g.moveTo(x-r0*1.02,y-r0*.28);g.lineTo(x-r0*.52,y-r0*1.08);g.lineTo(x-r0*.12,y-r0*.48);g.lineTo(x+r0*.26,y-r0*1.28);g.lineTo(x+r0*.74,y-r0*.44);g.lineTo(x+r0*1.06,y-r0*.82);g.lineTo(x+r0*1.18,y-r0*.12);g.closePath();g.fill();
+  g.globalAlpha=.35;g.strokeStyle='#fff0b2';g.lineWidth=1;g.beginPath();g.moveTo(x-r0*.55,y-r0*.79);g.lineTo(x-r0*.12,y-r0*.48);g.lineTo(x+r0*.25,y-r0*.98);g.lineTo(x+r0*.7,y-r0*.45);g.stroke();
+  // A turned corner of the manuscript makes the echo legible at a glance.
+  g.globalAlpha=.18;g.fillStyle='#f5d59a';g.fillRect(x-r0*1.7,y+r0*.2,r0*2.8,r0*.42);g.globalAlpha=1;
  }
  if(completedWorks.has(1)){
   g.globalAlpha=a*.75;g.strokeStyle='#8ab7bd';g.lineWidth=1;g.beginPath();g.moveTo(W*.08,H*.68);for(let i=0;i<11;i++)g.lineTo(W*(.08+i*.085),H*(.68+.018*Math.sin(i+t*.35)));g.stroke();g.globalAlpha=a*.35;for(let i=0;i<9;i++)oval('#b4d3cf',W*(.12+i*.09),H*(.68+.018*Math.sin(i+t*.35)),1.4,1.4)
@@ -339,7 +350,9 @@ function touchMemory(x,y,first){
    quote.querySelector('span').textContent=lines[storyStep];
    say(storyStep<6?'点击画面继续':'点击画面，让画面归于黑暗',3200);
   }else{
-   crownEnding=true;crownEndAt=clock;quote.hidden=false;quote.querySelector('span').textContent='于是我成为了你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
+   // Let the last mountain frame collapse into a real black field first. The
+   // final line is revealed by the render loop only after the fade completes.
+   crownEnding=true;crownEndAt=clock;quote.hidden=true;quote.querySelector('span').textContent='于是我成为了你的皇冠';quote.querySelector('small').textContent='点击进入完整原文';document.body.classList.add('crown-ending');say('');
   }
  }else if(memory===4){
   storyStep=Math.min(4,storyStep+1);progress=Math.min(1,storyStep/4);
@@ -367,11 +380,35 @@ function touchMemory(x,y,first){
  }
  lastTouch={x,y}
 }
+// Text is part of the painted composition. Keep a readable measure, then let
+// long Chinese lines break naturally instead of shrinking them into a caption.
+function poemLines(str,size,maxWidth){
+ const parts=String(str||'').split(/\n/),lines=[];
+ for(const part of parts){
+  if(!part){lines.push('');continue}
+  let line='';
+  for(const ch of Array.from(part)){
+   const next=line+ch;
+   if(line&&g.measureText(next).width>maxWidth){lines.push(line);line=ch}else line=next;
+  }
+  if(line)lines.push(line);
+ }
+ return lines.length?lines:[''];
+}
+function paintPoem(str,x,y,size,color='#fff1cf',angle=0,alpha=1,maxWidth=Math.min(W*.74,430)){
+ g.save();g.font=size+'px "Songti SC","Noto Serif CJK SC",serif';
+ const lines=poemLines(str,size,maxWidth),leading=size*1.38;
+ g.translate(x,y);g.rotate(angle);g.globalAlpha*=alpha;g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle=color;g.shadowBlur=Math.max(5,size*.36);g.shadowColor='#080d16d9';
+ lines.forEach((line,i)=>g.fillText(line,0,(i-(lines.length-1)/2)*leading));
+ g.restore();
+}
 function verse(str,x,y,size,color='#fff1cf'){
- g.save();g.textAlign='center';g.font=size+'px "Songti SC","Noto Serif CJK SC",serif';g.fillStyle=color;g.shadowBlur=6;g.shadowColor='#0b0d1b';g.fillText(str,x,y);g.shadowBlur=14;g.fillText(str,x,y);g.restore()
+ paintPoem(str,x,y,size,color,0,1,Math.min(W*.68,360));
 }
 function verseAt(str,x,y,size,color='#fff1cf',angle=0,alpha=1){
- g.save();g.translate(x,y);g.rotate(angle);g.globalAlpha*=alpha;g.textAlign='center';g.textBaseline='middle';g.font=size+'px "Songti SC","Noto Serif CJK SC",serif';g.fillStyle=color;g.shadowBlur=6;g.shadowColor='#0b0d1b';g.fillText(str,0,0);g.shadowBlur=14;g.fillText(str,0,0);g.restore()
+ const mobile=innerWidth<700,measure=Math.min(W*(mobile?.72:.68),mobile?300:460);
+ paintPoem(str,x,y,size,color,angle,alpha,measure);
 }
 function memoryDraw(t){
  let T=Math.max(0,clock-openAt)
@@ -525,7 +562,11 @@ function memoryDraw(t){
   else if(stage===5)verseAt('你凑近我，将手环绕在我的脖颈，',W*.50,H*.69,f*.74,'#ecd0a1',-.02,.9);
   else verseAt('于是环绕的山脉就成为了地球的皇冠',W*.50,H*.30,f*.68,'#f7d89c',-.01,.94);
   verse(stage<6?'点击画面继续':'点击画面，让画面归于黑暗',cx,H*.91,14,'#f3d9adcc');
- }else{let fade=clamp((clock-crownEndAt)/1.1,0,1);rect('rgba(3,4,8,'+fade+')',0,0,W,H);}
+ }else{
+  let fade=clamp((clock-crownEndAt)/1.1,0,1);rect('rgba(3,4,8,'+fade+')',0,0,W,H);
+  if(fade>.94&&!quote.hidden){/* keep the already revealed line */}
+  else if(fade>.94&&quote.hidden){quote.hidden=false}
+ }
  }else if(memory===4){
  const stage=Math.min(4,storyStep),U=Math.min(W,H),cx=W*.5;
  const sky=['#171b2b','#282238','#493047','#8d493b','#111726'][stage];
