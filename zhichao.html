@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no"><title>纸潮 · 文学居所 · 影集</title>
+<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no"><title>纸潮 · 文学居所 · 影集</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 :root{color:#fff5d9;font:16px Song,"Songti SC","Noto Serif CJK SC","STSong",serif;--edge:clamp(19px,3.5vw,58px);--bt:max(30px,env(safe-area-inset-bottom))}
@@ -6124,17 +6124,17 @@ function list(m){
 tabs.forEach((b,i)=>b.onclick=()=>list(i));get("filmBtn").onclick=get("showReel").onclick=()=>{get("panel").close();list(0);box.showModal()};get("homeRoom").onclick=()=>box.close();box.onclose=clear;
 const sound=get('tideSound'),panel=get('panel'),other=get('toggleAmbient');
 const byWork={'earth-crown':9,'disguised-1':5,'disguised-2':6,'disguised-3':7,'disguised-4':8,'this-is-not-a-river':0,'wild-rose':11,'new-liver-tomorrow':12,'false-smoke':13,yangzhi:14,lichen:15,'no-longer-sad-dream-remnant':16,'smoke-ashes-rekindle':17,stele:2};
-let ctx,gain,fx,noise,air,airTone,enabled=false,started=false,current=-1,pos=null,dist=0,next=0;
+let ctx,gain,fx,meter,levels,noise,air,airTone,enabled=false,started=false,current=-1,pos=null,dist=0,next=0;
 audio.id='walkMusic';audio.loop=true;audio.hidden=true;document.body.append(audio);
 function label(){
- sound.textContent=enabled?'♫ 已开':'♫ 开声音';
+ sound.style.boxShadow='none';sound.textContent=enabled?'♫ 已开':'♫ 开声音';
  sound.setAttribute('aria-pressed',String(enabled));other.textContent=enabled?'关闭漫游音乐与音效':'开启漫游音乐与音效';
 }
 function setup(){
  if(ctx)return;
  ctx=new (window.AudioContext||window.webkitAudioContext)();
- gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);ctx.createMediaElementSource(audio).connect(gain);
- fx=ctx.createGain();fx.connect(ctx.destination);
+ gain=ctx.createGain();gain.gain.value=0;meter=ctx.createAnalyser();meter.fftSize=512;levels=new Uint8Array(512);gain.connect(meter);meter.connect(ctx.destination);ctx.createMediaElementSource(audio).connect(gain);
+ fx=ctx.createGain();fx.connect(meter);
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
  let src=ctx.createBufferSource();src.buffer=noise;src.loop=true;airTone=ctx.createBiquadFilter();airTone.type='bandpass';airTone.frequency.value=420;airTone.Q.value=.65;
@@ -6186,6 +6186,9 @@ new MutationObserver(sync).observe(get('where'),{subtree:true,childList:true});
 setInterval(()=>{
  if(!enabled||box.open||document.hidden||!ctx)return;
  const st=window.tideStatus(),t=ctx.currentTime;
+ meter.getByteTimeDomainData(levels);
+ const peak=levels.reduce((v,n)=>Math.max(v,Math.abs(n-128)),0);
+ sound.style.boxShadow='0 0 '+(peak>1?Math.min(14,3+peak*.6):0)+'px #e8c58588';
  let water=st.boat||st.moon;
  airTone.frequency.setTargetAtTime(water?650:st.town?420:260,t,.5);
  air.gain.setTargetAtTime((reader.open?.004:water?.043:st.town?.029:.012)*(.8+.22*Math.sin(t*1.2)),t,.15);
