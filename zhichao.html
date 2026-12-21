@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no"><title>纸潮 · 文学居所 · 影集</title>
+<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover,user-scalable=no"><title>纸潮 · 文学居所 · 影集</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 :root{color:#fff5d9;font:16px Song,"Songti SC","Noto Serif CJK SC","STSong",serif;--edge:clamp(19px,3.5vw,58px);--bt:max(30px,env(safe-area-inset-bottom))}
@@ -6090,7 +6090,7 @@ void main(){float a=.64+.27*dot(normalize(N),normalize(vec3(-.5,1.,.65)));if(pt.
  pause(){Du();Ro=[];Fs=false;Ri?.cancel()},
  update(id){Ri?.complete(id);Ri?.drift.complete(id);if(Ri?.drift.ended)Ri.drift.close();ka()},
  refresh(){Lo="";Nl()},
- train:()=>Ni,trainDoor:()=>{if(Ri?.active)Dl();Qc()},ride:()=>Fu(),trainLive:()=>Pu.active,trainReplay:()=>Fu(true),
+ train:()=>Ni,trainDoor:()=>{if(Ri?.active)Dl();Qc()},ride:()=>Fu(),trainStep:()=>Pu.step,trainLive:()=>Pu.active,trainReplay:()=>Fu(true),
  canTravel:()=>!Bi&&!La&&!Wo&&Fo<0&&!Oa.active&&!Da.active&&!Ri?.drift.key,
  state:()=>({busy:Wo,door:Bi,slot:qc(),drift:Ri?.drift.key,west:Da.active})
 };Ru.has(`bei`)||location.hash===`#bei`?kl():Ru.has(`read`)&&Qi.open(i[13],`cine`),window.tideStatus=()=>({x:Ri?.active?Ri.x:jo,z:Ri?.active?Ri.z:Mo,town:!!Ri?.active,boat:!!Ri?.voyage.on,moon:Do(),train:Bi||Pu.active});window.openFilmText=id=>Qi.open(id,"cine");requestAnimationFrame(Ic)})();</script><style>/* Room controls */
@@ -6210,7 +6210,7 @@ function createPaperScore(ctx, out) {
   const bass = [[0,-2,2,-1,0,-4,-2,-3], [0,2,-2,-4,0,-1,-2,-3],
                 [0,-4,-2,2,0,-3,-2,-1], [0,-1,-4,-2,2,-1,0,-3]];
   const figures = [[9,11,8], [11,9,7], [7,8,11], [9,7,4], [11,8,9], [7,11,9]];
-  let active = null, sceneTime = 0, silentAt = 0, lastFrame = null, disposed = false;
+  let active = null, sceneTime = 0, silentAt = 0;
 
   function note(s, start, length, degree, volume, pad, cents = 0) {
     const end = start + length, at = Math.max(start, s.at);
@@ -6269,7 +6269,7 @@ function createPaperScore(ctx, out) {
   function pump(s) {
     if (s !== active) return;
     const t = ctx.currentTime;
-    if (s.id >= 0 && t - s.last >= .6) { retire(); return; }
+
     s.next = Math.max(s.next, Math.floor((t - s.origin) / s.bar) - 1);
     while (s.origin + s.next * s.bar < t + .65) bar(s, s.next++);
   }
@@ -6292,39 +6292,145 @@ function createPaperScore(ctx, out) {
     return s;
   }
 
-  function film(id, seconds) {
-    if (disposed || !Number.isInteger(id) || id < 0 || !Number.isFinite(seconds) || seconds < 0) return;
-    if (lastFrame && lastFrame.id === id && lastFrame.seconds === seconds) return;
-    lastFrame = {id, seconds};
-    const t = ctx.currentTime;
-    let s = active;
-    if (!s || s.id !== id || Math.abs(t - s.origin - seconds) > .28 || t - s.last >= .6)
-      s = begin(id, seconds);
-    // The audio clock also silences a stalled film if browser timers are throttled.
-    const g = s.guard.gain, level = Math.max(0, Math.min(1, (.595 - (t - s.last)) / .1));
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(level, t);
-    g.linearRampToValueAtTime(1, t + .044);
-    g.setValueAtTime(1, t + .495);
-    g.linearRampToValueAtTime(0, t + .595);
-    s.last = t;
-  }
-
-  return {
-    scene(on) {
-      if (disposed) return;
-      if (on) {
-        lastFrame = null;
-        if (!active || active.id >= 0) begin(-1, sceneTime);
-      } else if (active?.id === -1) retire();
-    },
-    film,
-    stopFilm() {
-      lastFrame = null;
-      if (active && active.id >= 0) retire();
-    },
-    dispose() { disposed = true; lastFrame = null; retire(); }
+  return {scene(on){
+    if(!on)retire();
+    else if(!active)begin(-1,sceneTime)
+  }}
+}
+// Times are seconds within the film. Interactive editions advance on each reader gesture.
+const shots=[
+ [[28,'buzz',-.12],[36,'water',.48],[84.2,'step',-.36],[84.8,'step',.31],[85.6,'step',.57,.54],[92.6,'chain',.48],[104.6,'ripple',-.23],[107.2,'ripple',.34,.5]],
+ [], // Swamp has its own reed, splash and footfall mix in the film.
+ [[4.6,'water',-.32],[35.3,'embers',.37],[39.8,'twig',.28],[70.3,'far',-.49],[96.2,'step',.12],[97.2,'step',-.19],[98.4,'step',.12,.64],[112.7,'embers',-.28],[115.5,'embers',.25,.55]],
+ [[6,'tick',-.34],[7,'tick',-.24],[8,'tick',-.12],[20.5,'step',.46,.64],[21.2,'step',-.31],[21.7,'step',-.52,.44],[40.1,'clock',.36],[50,'roll',-.67],[53.5,'cloth',.14],[55.3,'cloth',.5,.58]],
+ [], // The approved spring soundtrack is already mixed.
+ [[3.3,'embers',-.36],[5.2,'twig',-.3],[25.3,'breeze',.4],[42.6,'grass',-.22],[55.1,'breeze',-.44],[65,'chime',.35,.76]],
+ [[2.1,'crack',0],[6.4,'breeze',-.28],[8.6,'cloth',.41],[16.6,'grass',.32],[24.4,'water',-.4,.75]],
+ [[4.2,'sand',-.22],[12.1,'sand',.33,.8],[25.5,'ripple',0],[28.6,'bubble',.26],[30.9,'bubble',-.23,.68]],
+ [[4.1,'strike',-.31],[7.1,'embers',-.4,.5],[20.3,'string',.25],[30.1,'glass',-.31,.74]],
+ [[10.5,'embers',-.3,.77],[27.4,'chime',.3],[43.2,'far',-.48],[59,'rain',.28],[62,'rain',-.37,.81],[75.7,'cloth',.14]],
+ [[6,'step',-.31],[6.7,'step',.03,.64],[13.2,'paper',.21],[17.5,'cloth',-.35],[27.1,'water',.51],[38.1,'rain',-.37]],
+ [[10.5,'rain',.18],[18,'embers',-.31],[28,'motor',.58],[30.7,'breath',-.13],[48.3,'water',.42]]
+];
+const gestures={
+ 0:['buzz','water','ripple'],1:['grass','breeze'],2:['water','twig','embers'],3:['tick','cloth'],5:['embers','breeze','grass'],6:['crack','cloth','water'],7:['sand','ripple','bubble'],8:['strike','string','glass'],9:['embers','chime','rain','cloth'],10:['paper','cloth','water','rain'],11:['cloth','paper','breeze'],12:['step','rain','step'],13:['motor','breath'],14:['cloth','embers'],15:['grass','rain'],16:['breeze','far'],17:['water','embers']
+};
+function animationSound(ctx,out,noise){
+ let track=-1,clip=null,job=null,failed=false,voice=null,tails=null,prev=-1,marker='',lastMove=0,waiting=0;
+ function stop(node){
+   if(!node)return;
+   const t=ctx.currentTime;
+   node.gain.gain.cancelScheduledValues(t);
+   node.gain.gain.setTargetAtTime(0,t,.014);
+   for(const src of node.sources){try{src.stop(t+.08)}catch{}}
+   node.sources.clear()
+ }
+ function bus(){
+   const gain=ctx.createGain();gain.connect(out);return {gain,sources:new Set()}
+ }
+ function idle(){stop(voice);stop(tails);voice=tails=null}
+ function clear(){idle();job?.abort();job=null;clip=null;track=-1;prev=-1;failed=false;marker='';waiting=0}
+ async function load(id){
+   if(job||failed||clip)return;
+   const req=job=new AbortController();
+   try{
+     const response=await fetch('zhichao-media/cue-'+id+'.m4a',{signal:req.signal,credentials:'omit'});
+     if(!response.ok)throw new Error(String(response.status));
+     const raw=await response.arrayBuffer();
+     if(req!==job)return;
+     const decoded=await ctx.decodeAudioData(raw);
+     if(req===job)clip=decoded
+   }catch(error){
+     if(!req.signal.aborted&&req===job){
+       failed=true;
+       const msg=box.querySelector('.site');
+       if(msg&&video)msg.textContent='声音加载未完成 · 点配乐开关重试';
+       else if(reader.open){const msg=reader.querySelector('.notice');msg.textContent='配乐暂时没有加载完成';msg.classList.add('up');setTimeout(()=>msg.classList.remove('up'),2200)}
+     }
+   }finally{if(req===job)job=null}
+ }
+ function music(at,rate,level){
+   if(!clip||at>=clip.duration-.035){if(voice)stop(voice);voice=null;return}
+   const t=ctx.currentTime;
+   if(voice&&Math.abs(voice.offset+(t-voice.start)*voice.rate-at)<.16&&rate===voice.rate){voice.gain.gain.setTargetAtTime(level,t,.04);return}
+   stop(voice);const v=voice=bus(),src=ctx.createBufferSource();
+   src.buffer=clip;src.playbackRate.value=rate;
+   const length=(clip.duration-at)/rate;
+   const env=ctx.createGain(),g=env.gain;
+   g.setValueAtTime(0,t);g.linearRampToValueAtTime(1,t+Math.min(length*.2,at<.7?.42:.052));
+   g.setValueAtTime(1,t+length-Math.min(length*.4,1.5));g.linearRampToValueAtTime(0,t+length);
+   v.gain.gain.value=level;src.connect(env).connect(v.gain);
+   v.offset=at;v.start=t;v.rate=rate;v.sources.add(src);src.onended=()=>v.sources.delete(src);src.start(t,at);
+ }
+ function sound(type,pan=0,strength=1){
+  const channel=tails??=bus(),t=ctx.currentTime;
+  const tail=(f,len,vol,lag=0,attack=.01,end=0,ring=false,width=.78)=>{
+   const src=ring?ctx.createOscillator():ctx.createBufferSource(),gain=ctx.createGain(),start=t+lag;
+   let p=src;
+   if(!ring){src.buffer=noise;src.loop=true;p=ctx.createBiquadFilter();p.type='bandpass';p.Q.value=width;src.connect(p)}
+   p.frequency.setValueAtTime(f,start);
+   if(end)p.frequency.exponentialRampToValueAtTime(end,start+len);
+   const g=gain.gain;g.setValueAtTime(.000001,start);g.linearRampToValueAtTime(vol*strength,start+attack);g.exponentialRampToValueAtTime(.000001,start+len);
+   p.connect(gain);
+   if(ctx.createStereoPanner){const side=ctx.createStereoPanner();side.pan.value=pan;gain.connect(side).connect(channel.gain)}else gain.connect(channel.gain);
+   channel.sources.add(src);src.onended=()=>channel.sources.delete(src);
+   if(ring)src.start(start);else src.start(start,Math.random()*2.6);src.stop(start+len+.01)
   };
+  const tone=(f,len,vol,lag=0,attack=.003,end=0)=>tail(f,len,vol,lag,attack,end,true);
+  const scatter=(n,f,len,volume,span)=>{for(let j=0;j<n;j++)tail(f*(.7+Math.random()*.6),len,volume*(.45+Math.random()*.55),Math.random()*span,.003)};
+  switch(type){
+   case 'buzz':tone(116,.37,.022,0,.06,101);tone(226,.29,.008,.04,.04);break;
+   case 'rain':tail(1460,4.8,.052,0,1.15,2490);scatter(34,2840,.11,.025,3.3);break;
+   case 'water':tail(398,4.9,.13,0,1.06,238);tail(1480,3.4,.034,.39,.65,710);scatter(14,1400,.18,.023,2.3);break;
+   case 'step':tail(173,.33,.28,0,.018,115);tail(936,.21,.047,.021,.015,536);break;
+   case 'chain':for(let j=0;j<16;j++)tail(3000-j*34,.073,.06*(1-j/18),j*.07,.003);tail(300,1.48,.089,0,.22,164);break;
+   case 'ripple':tone(450,.24,.023,0,.006,930);tone(681,.18,.011,.088,.008,1117);tail(996,.58,.054,.01,.06,533);break;
+   case 'bubble':for(let j=0;j<5;j++)tone(145+Math.random()*166,.18,.013,Math.random()*.71,.011,572);break;
+   case 'twig':tail(1440,.13,.112);tail(451,.26,.086,.035);break;
+   case 'crack':tail(2551,.18,.09);scatter(7,1974,.17,.046,.29);break;
+   case 'embers':scatter(14,2640,.105,.046,1.71);tail(763,2.4,.044,0,.36);break;
+   case 'far':tail(107,5,.17,0,1.44,66);tail(246,4,.061,.67,.86,162);break;
+   case 'tick':tail(1465,.09,.064,0,.002);tone(750,.12,.008);break;
+   case 'clock':tone(268,2.85,.02);tone(642,2.2,.008);tone(271,2.41,.006,.12);break;
+   case 'roll':tail(156,2.74,.22,0,.78,95);tail(550,.31,.07,1.54);break;
+   case 'breeze':tail(383,4,.085,0,1,601);tail(1284,2.1,.018,.3,.36,730);break;
+   case 'grass':tail(2590,1.8,.036,0,.41,1204);scatter(14,2936,.21,.016,1.15);break;
+   case 'sand':tail(3120,2,.04,0,.32,1540);scatter(26,3904,.07,.026,1.37);break;
+   case 'string':tone(94,1.43,.024,0,.17,91);tail(646,.51,.041,0,.05,284);break;
+   case 'glass':tone(1388,1.6,.012);tone(2190,.92,.004);break;
+   case 'chime':tone(1012,1.92,.011);tone(1540,1.5,.005);tone(1008,2.16,.005,.07);break;
+   case 'strike':tail(2141,.41,.096,0,.078,1222);scatter(10,3017,.086,.034,.24);break;
+   case 'paper':tail(2130,.42,.05,0,.056,710);tail(889,.27,.037,.12,.018);break;
+   case 'breath':tail(1842,1.95,.048,0,.33,680);break;
+   case 'motor':tone(106,2.7,.024,0,.77,67);tail(223,2.55,.12,0,.81,135);break;
+   case 'cloth':tail(663,.95,.081,0,.1,1568);tail(423,.73,.054,.16,.13);break;
+  }
+ }
+ function tick(id,beat,running,musicOn,effectsOn,frame,step){
+  const t=ctx.currentTime;
+  if(track!==id){clear();track=id;lastMove=t}
+  if(musicOn)load(id);else{failed=false;stop(voice);voice=null}
+  if(!running){idle();prev=-1;lastMove=t;return}
+  if(beat!==prev)lastMove=t;
+  if(frame&&t-lastMove>.38){idle();return}
+  const seek=prev>=0&&(beat+.02<prev||beat-prev>.57);
+  if(seek)idle();
+  const volume=frame?frame.volume:1;
+  if(musicOn)music(beat,frame?frame.playbackRate:1,volume*(id===4?.65:.40));
+  if(!effectsOn){stop(tails);tails=null}
+  else if(frame){
+   if(!seek&&prev>=0&&beat>prev)for(const cue of shots[id]||[])if(cue[0]>prev&&cue[0]<=beat)sound(...cue.slice(1));
+  }else if(step!==marker){
+    const group=gestures[id]||[];
+    if(marker&&group.length&&t>=waiting){
+      const n=Number(step.split('/')[0])||1,total=Number(step.split('/')[1])||18;
+      sound(group[Math.min(group.length-1,Math.floor((n-1)*group.length/total))],(n%2?.24:-.24),.54);
+      waiting=t+3.8
+    }
+  }
+  marker=step;prev=beat
+ }
+ return {tick,clear,idle}
 }
 const A=window.atelier, R=A.reader, $=id=>document.getElementById(id), doc=document, body=doc.body;
 const panel=$('panel'), box=$('reel'), view=$('leavesBody'), head=$('folioHead'), back=$('pageBack'), reader=R.dialog;
@@ -6473,15 +6579,15 @@ function gallery(){
 function play(id,returnTo){
  frame('放映',returnTo);mediaId=id;
  const v=video=el('video','projector');
- v.controls=true;v.playsInline=true;v.preload='metadata';v.muted=!prefs.fx;v.setAttribute('controlslist','noplaybackrate');
+ v.controls=true;v.playsInline=true;v.preload='metadata';v.muted=id!==4&&!prefs.fx;v.setAttribute('controlslist','noplaybackrate');
  v.src='zhichao-media/scene-'+id+'.mp4';
  const msg=el('p','site',films[id][0]);
  view.append(v,msg);
  const bar=el('div','soundRow');
- bar.append(switcher('film','配乐'),switcher('fx','音效'));view.append(bar);if(id===4)bar.lastChild.hidden=true;
+ bar.append(switcher('film',id===4?'原声（配乐与音效）':'配乐'),switcher('fx','音效'));view.append(bar);if(id===4)bar.lastChild.hidden=true;
  v.onerror=()=>{if(video===v){msg.textContent='网络暂时没有接上';row('重新放映',()=>play(id,returnTo))}};
  v.onended=()=>{msg.textContent='放映结束 · '+films[id][0];audio.update()};
- for(const evt of ['play','pause','playing','seeked','seeking','volumechange','waiting'])v.addEventListener(evt,()=>audio.update());
+ for(const evt of ['play','pause','playing','seeked','seeking','volumechange','ratechange','waiting','stalled'])v.addEventListener(evt,()=>audio.update());
  audio.update();v.play().catch(()=>{if(video===v&&!v.error)msg.textContent='轻点画面播放'})
 }
 window.paper={ask,discover,book,granted,known,dismiss,accept,touching:false,effects:()=>prefs.fx,toggleFx:()=>toggle('fx')};
@@ -6491,7 +6597,7 @@ function toggle(key){
  prefs[key]=!prefs[key];
  try{localStorage.setItem('paper.preferences.1',JSON.stringify(prefs))}catch{}
  doc.querySelectorAll('[data-audio="'+key+'"]').forEach(b=>b.setAttribute('aria-checked',String(prefs[key])));
- if(key==='fx'){if(video)video.muted=!prefs.fx;R.setSound(prefs.fx)}
+ if(key==='fx'){if(video&&mediaId!==4)video.muted=!prefs.fx;R.setSound(prefs.fx)}
  audio.unlock();audio.update()
 }
 function switcher(key,label){
@@ -6522,7 +6628,7 @@ function wake(){body.classList.remove('quiet');clearTimeout(idleTimer);idleTimer
 for(const name of ['pointerdown','keydown','pointerup','focusin'])doc.addEventListener(name,wake,true);
 wake();
 const audio=(()=>{
- let ctx,score,fx,air,tone,noise,prev,dist=0,next=0,kind='',rest=0,started=0,hiddenAt=0,wasTrain=false;
+ let ctx,score,track,fx,air,tone,noise,prev,dist=0,next=0,kind='',rest=0,started=0,hiddenAt=0,wasTrain=false;
  const to=(p,value,time=.09)=>{p.cancelScheduledValues(ctx.currentTime);p.setTargetAtTime(value,ctx.currentTime,time)};
  function unlock(){
   if(!prefs.fx&&!prefs.scene&&!prefs.film)return;
@@ -6533,6 +6639,7 @@ const audio=(()=>{
     fx=ctx.createGain();fx.gain.value=0;fx.connect(ctx.destination);
     noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
     const a=noise.getChannelData(0);for(let j=0;j<a.length;j++)a[j]=Math.random()*2-1;
+    track=animationSound(ctx,ctx.destination,noise);
     let src=ctx.createBufferSource();src.buffer=noise;src.loop=true;
     tone=ctx.createBiquadFilter();tone.type='bandpass';tone.frequency.value=320;tone.Q.value=.58;
     air=ctx.createGain();air.gain.value=0;src.connect(tone).connect(air).connect(fx);src.start()
@@ -6557,18 +6664,20 @@ const audio=(()=>{
   const now=id>=0?(video?'v':'c')+id:reader.open||box.open?'quiet':'scene';
   if(kind!==now){
    if(kind&&kind!=='scene')rest=t+1.75;
-   score.scene(false);score.stopFilm();kind=now;started=t;prev=null;dist=0
+   score.scene(false);track.clear();kind=now;started=t;prev=null;dist=0
   }
-  if(doc.hidden){score.scene(false);score.stopFilm();to(fx.gain,0,.015);return}
+  if(doc.hidden){score.scene(false);track.idle();to(fx.gain,0,.015);return}
   const playing=now==='scene'&&t>=rest;
   const fxOn=now==='scene'&&prefs.fx;
   to(fx.gain,fxOn?1:0,fxOn?.18:.022);
   score.scene(playing&&prefs.scene);
-  if(prefs.film&&id>=0&&(!video||(!video.paused&&!video.ended&&!video.seeking&&video.readyState>=2))){
-   const beat=video?video.currentTime:t-started;
-   if(beat>=0 && (video?beat<video.duration-.18:beat<(films[id]?.[1]??85)))score.film(id,beat)
-   else score.stopFilm()
-  }else score.stopFilm();
+  if(id>=0){
+    const beat=video?video.currentTime:Math.max(0,t-started);
+    const running=!video||(!video.paused&&!video.ended&&!video.seeking&&video.readyState>=2);
+    const muted=video&&prefs.fx&&video.muted;
+    const step=train?(A.trainStep()+1)+'/4':cine?reader.querySelector('.countLine span').textContent:'';
+    track.tick(id,beat,running,prefs.film&&!muted,prefs.fx&&!muted,video,step);
+  }
   if(!fxOn){prev=null;dist=0;return}
   const st=window.tideStatus();
   const shore=st.town?Math.max(0,Math.min(1,(-st.z-24)/14)):0;
@@ -6591,7 +6700,7 @@ const audio=(()=>{
    else {started+=Math.max(0,(ctx?.currentTime||0)-hiddenAt);R.setSound(prefs.fx)}
    update()
  });
- window.addEventListener('pagehide',()=>{video?.pause();score?.scene(false);score?.stopFilm();ctx?.suspend().catch(()=>{})});
+ window.addEventListener('pagehide',()=>{video?.pause();score?.scene(false);track?.idle();ctx?.suspend().catch(()=>{})});
  for(const evt of ['pointerup','keydown','click'])doc.addEventListener(evt,()=>{if(!ctx||ctx.state!=='running'){unlock();setTimeout(update,60)}},true);
  const observer=new MutationObserver(update);
  for(const el of [reader,box,reader.querySelector('.cine'),body])observer.observe(el,{attributes:true,attributeFilter:['open','data-mode','data-work','class']});
