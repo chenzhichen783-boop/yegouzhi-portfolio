@@ -832,7 +832,7 @@ body:is(.atWest,.atLeaves,.outReading,.riding,.crossing) #bei{display:none!impor
   <button id="leafNext" aria-label="下一张摘句"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
  </div>
 </section>
-<dialog id="panel"><button id="dismiss" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button><h2>漫游导览</h2><button id="toggleAmbient"></button><button id="showReel">打开影集与配乐　↗</button><section id="ways">
+<dialog id="panel"><button id="dismiss" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button><h2>漫游导览</h2><button id="toggleAmbient"></button><button id="showReel">打开影集与互动短篇　↗</button><section id="ways">
 <button id="toStele">沿湖上山 · 《碑》</button><button id="toBoat">去乘乌篷船</button><button id="toLake">沿路走到湖岸</button>
 <section id="letterWays"><h3>沿途的作品</h3><div>
 <button id="toPane">擦开雨窗</button><button id="toFrost">呵一口白气</button>
@@ -6103,37 +6103,35 @@ body:not([data-view="room"]) #tideSound,body:has(dialog[open]) #tideSound{displa
 #filmBtn,#tideSound{min-height:36px}
 @media(max-width:500px){#filmBtn,#tideSound{top:calc(var(--safeTop) + 87px);padding:6px 8px;font-size:13px}#tideSound{right:calc(var(--edge) + 68px)}}
 @media(max-width:360px){#tideSound{top:calc(var(--safeTop) + 133px);right:var(--edge)}}
-</style><button id="tideSound">♫ 开声音</button><button id="filmBtn">▷ 影集</button>
-<dialog id="reel" aria-label="纸潮影集"><div class="bar">纸潮　／　影集<button id="homeRoom">回到书房　×</button></div><div class="pane"><div id="screen"></div><div class="tabs"><button>放映</button><button>配乐</button><button>互动短篇</button></div><div id="rows"></div></div></dialog>
+</style><button id="tideSound">开音效</button><button id="filmBtn">▷ 影集</button>
+<dialog id="reel" aria-label="纸潮影集"><div class="bar">纸潮　／　影集<button id="homeRoom">回到书房　×</button></div><div class="pane"><div id="screen"></div><div class="tabs"><button>放映</button><button>互动短篇</button></div><p style="color:#e1cba7;font-size:14px;margin:0 0 10px">配乐暂未公开。影片保留场景音效，早春段为无声画面版。</p><div id="rows"></div></div></dialog>
 <script>
 (()=>{
-const [films,songs]=[[["这不是一条河", 115.041667], ["沼泽", 116.0], ["碑", 130.5], ["若头颅不能滚进爱人的怀里", 66.0], ["伪装成人类的动物 · 早春段", 48.0], ["伪装成人类的动物 · 01", 72.233333], ["伪装成人类的动物 · 02", 29.3], ["伪装成人类的动物 · 03", 34.2], ["伪装成人类的动物 · 04", 33.0], ["地球的皇冠", 86.933333], ["夜车", 42.0], ["六篇动画 · 片段集", 57.416667]], ["这不是一条河", "沼泽", "碑", "若头颅不能滚进爱人的怀里", "伪装成人类的动物 · 早春段（备选）", "伪装成人类的动物 · 01", "伪装成人类的动物 · 02", "伪装成人类的动物 · 03", "伪装成人类的动物 · 04", "地球的皇冠", "夜车", "野蔷薇", "新的肝脏会在明日长出", "假的烟", "羊脂", "地衣", "所以我是被抛弃的", "把所有的烟都熄灭了"]], get=id=>document.getElementById(id), box=get("reel"),screen=get("screen"),rows=get("rows"),tabs=[...box.querySelectorAll(".tabs button")],audio=new Audio(),reader=get("reader"),cine=reader.querySelector(".cine");
+const [films,shorts]=[[["这不是一条河", 115.041667], ["沼泽", 116.0], ["碑", 130.5], ["若头颅不能滚进爱人的怀里", 66.0], ["伪装成人类的动物 · 早春段", 48.0], ["伪装成人类的动物 · 01", 72.233333], ["伪装成人类的动物 · 02", 29.3], ["伪装成人类的动物 · 03", 34.2], ["伪装成人类的动物 · 04", 33.0], ["地球的皇冠", 86.933333], ["夜车", 42.0], ["六篇动画 · 片段集", 57.416667]], ["野蔷薇", "新的肝脏会在明日长出", "假的烟", "羊脂", "地衣", "所以我是被抛弃的", "把所有的烟都熄灭了"]], get=id=>document.getElementById(id), box=get("reel"),screen=get("screen"),rows=get("rows"),tabs=[...box.querySelectorAll(".tabs button")],reader=get("reader"),cine=reader.querySelector(".cine");
 let player;
 function clear(){if(player){player.pause();player.removeAttribute("src");player.load();player=null}screen.replaceChildren()}
 function play(id,mode){
- if(mode===2){box.close();window.openFilmText([6,7,8,9,10,11,12][id-11]);if(!started)start(true);sync();return}
- clear();const title=document.createElement("h3");title.textContent=mode?songs[id]:films[id][0];player=document.createElement(mode?"audio":"video");player.controls=true;player.playsInline=true;player.src=mode?"zhichao-media/m"+id+".m4a":"zhichao-media/"+id+".mp4";screen.append(title,player);box.scrollTop=0;player.play().catch(()=>{});player.onerror=()=>title.textContent="加载未完成，点曲目重试"
+ if(mode===1){box.close();window.openFilmText([6,7,8,9,10,11,12][id]);if(!started)start(true);sync();return}
+ clear();const title=document.createElement("h3");title.textContent=films[id][0]+(id===4?" · 无声版":"");player=document.createElement("video");player.controls=true;player.playsInline=true;player.src="zhichao-media/scene-"+id+".mp4";screen.append(title,player);box.scrollTop=0;player.play().catch(()=>{});player.onerror=()=>title.textContent="加载未完成，点片名重试"
 }
 function list(m){
  clear();rows.replaceChildren();tabs.forEach((t,i)=>t.setAttribute("aria-pressed",i===m));
- (m?songs:films).forEach((item,i)=>{
- if(m===2&&i<11)return;
- let b=document.createElement("button");b.className="row";let sec=m?0:Math.round(item[1]);b.innerHTML="<small>"+String(rows.childElementCount+1).padStart(2,"0")+"</small><span></span><small>"+(m===2?"逐句看":m?"♫":Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"))+"</small>";b.querySelector("span").textContent=m?item:item[0];b.onclick=()=>play(i,m);rows.append(b)
+ (m?shorts:films).forEach((item,i)=>{
+ 
+ let b=document.createElement("button");b.className="row";let sec=m?0:Math.round(item[1]);b.innerHTML="<small>"+String(rows.childElementCount+1).padStart(2,"0")+"</small><span></span><small>"+(m?"逐句看":Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"))+"</small>";b.querySelector("span").textContent=m?item:item[0];b.onclick=()=>play(i,m);rows.append(b)
  })
 }
 tabs.forEach((b,i)=>b.onclick=()=>list(i));get("filmBtn").onclick=get("showReel").onclick=()=>{get("panel").close();list(0);box.showModal()};get("homeRoom").onclick=()=>box.close();box.onclose=clear;
 const sound=get('tideSound'),panel=get('panel'),other=get('toggleAmbient');
-const byWork={'earth-crown':9,'disguised-1':5,'disguised-2':6,'disguised-3':7,'disguised-4':8,'this-is-not-a-river':0,'wild-rose':11,'new-liver-tomorrow':12,'false-smoke':13,yangzhi:14,lichen:15,'no-longer-sad-dream-remnant':16,'smoke-ashes-rekindle':17,stele:2};
-let ctx,gain,fx,meter,levels,noise,air,airTone,enabled=false,started=false,current=-1,pos=null,dist=0,next=0;
-audio.id='walkMusic';audio.loop=true;audio.hidden=true;document.body.append(audio);
+let ctx,fx,meter,levels,noise,air,airTone,enabled=false,started=false,pos=null,dist=0,next=0;
 function label(){
- sound.style.boxShadow='none';sound.textContent=enabled?'♫ 已开':'♫ 开声音';
- sound.setAttribute('aria-pressed',String(enabled));other.textContent=enabled?'关闭漫游音乐与音效':'开启漫游音乐与音效';
+ sound.style.boxShadow='none';sound.textContent=enabled?'音效已开':'开音效';
+ sound.setAttribute('aria-pressed',String(enabled));other.textContent=enabled?'关闭漫游音效':'开启漫游音效';
 }
 function setup(){
  if(ctx)return;
  ctx=new (window.AudioContext||window.webkitAudioContext)();
- gain=ctx.createGain();gain.gain.value=0;meter=ctx.createAnalyser();meter.fftSize=512;levels=new Uint8Array(512);gain.connect(meter);meter.connect(ctx.destination);ctx.createMediaElementSource(audio).connect(gain);
+ meter=ctx.createAnalyser();meter.fftSize=512;levels=new Uint8Array(512);meter.connect(ctx.destination);
  fx=ctx.createGain();fx.connect(meter);
  noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
@@ -6149,18 +6147,7 @@ function sweep(hz,sec,vol,drop=false,delay=0){
  g.connect(fx);source.start(t);source.stop(t+sec+.02);
 }
 function sync(){
- if(!ctx)return;
- let state=window.tideStatus(),active=enabled&&!box.open&&!document.hidden,read=reader.open&&!cine.hidden;
- fx.gain.setTargetAtTime(active?1:0,ctx.currentTime,.025);
- if(!active){audio.pause();return}
- const track=read?(byWork[cine.dataset.work]??9):state.train?10:state.boat?3:state.moon?1:state.town?0:9;
- if(track!==current||audio.paused){
- current=track;
- if(audio.dataset.track!==String(track)){audio.src='zhichao-media/m'+track+'.m4a';audio.dataset.track=String(track)}
- gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(.001,ctx.currentTime);
- audio.play().catch(e=>{if(e.name!=='AbortError'&&enabled&&!box.open&&!document.hidden){enabled=false;label();sync()}})
- }
- gain.gain.setTargetAtTime(read?.54:.32,ctx.currentTime,.32)
+ if(ctx)fx.gain.setTargetAtTime(enabled&&!box.open&&!document.hidden?1:0,ctx.currentTime,.025)
 }
 function start(flag){
  started=true;enabled=flag;label();
@@ -6188,10 +6175,10 @@ setInterval(()=>{
  const st=window.tideStatus(),t=ctx.currentTime;
  meter.getByteTimeDomainData(levels);
  const peak=levels.reduce((v,n)=>Math.max(v,Math.abs(n-128)),0);
- sound.style.boxShadow='0 0 '+(peak>1?Math.min(14,3+peak*.6):0)+'px #e8c58588';
+ sound.style.boxShadow='0 0 '+(peak>0?Math.min(14,3+peak*.6):0)+'px #e8c58588';
  let water=st.boat||st.moon;
  airTone.frequency.setTargetAtTime(water?650:st.town?420:260,t,.5);
- air.gain.setTargetAtTime((reader.open?.004:water?.043:st.town?.029:.012)*(.8+.22*Math.sin(t*1.2)),t,.15);
+ air.gain.setTargetAtTime((reader.open?.012:water?.068:st.town?.056:.045)*(.8+.22*Math.sin(t*1.2)),t,.15);
  if(pos&&!reader.open&&pos.town===st.town){
  let delta=Math.hypot(st.x-pos.x,st.z-pos.z);
  if(delta<1.5)dist+=delta;
@@ -6203,7 +6190,7 @@ setInterval(()=>{
 },120);
 label();
 
-document.addEventListener("visibilitychange",()=>{if(document.hidden){player?.pause();audio.pause()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){player?.pause()}});
 })();
 </script></body><!--
 The MIT License
