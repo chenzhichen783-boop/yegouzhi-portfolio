@@ -1,0 +1,134 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ERROR: Cannot open file 'res://.godot/imported/Station.otf-872c3518f665fbbffbf74aff9f734fcd.fontdata'.
+   at: load (core/io/resource_format_binary.cpp:1142)
+ERROR: Failed loading resource: res://.godot/imported/Station.otf-872c3518f665fbbffbf74aff9f734fcd.fontdata.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://chapters/Station.otf.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Waterline.png-55c80e1ce72fc83f9f7b4aead47aaa31.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Waterline.png-55c80e1ce72fc83f9f7b4aead47aaa31.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Waterline.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Cuts.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Quill.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/penumbra.png-c09031656667e5de90a82b4a0d599f50.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/penumbra.png-c09031656667e5de90a82b4a0d599f50.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://penumbra.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Quill.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/RidgeLight.png-6e915dd43e1b6038896bb080e1e9dd98.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/RidgeLight.png-6e915dd43e1b6038896bb080e1e9dd98.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://RidgeLight.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/SpurMasks.png-bd4db882c661bde9bd0f456625a5f76f.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/SpurMasks.png-bd4db882c661bde9bd0f456625a5f76f.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://SpurMasks.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Cuts.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Quill.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Turn.png-d5e5aae25c15f4bc54817b65fb28bea9.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Turn.png-d5e5aae25c15f4bc54817b65fb28bea9.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Turn.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/RootContact.png-c490b0c63d414dd05d05909109ff16bf.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/RootContact.png-c490b0c63d414dd05d05909109ff16bf.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://RootContact.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Botanical.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/direct.png-1aa542bc3bf801c121176dfe73d02211.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/direct.png-1aa542bc3bf801c121176dfe73d02211.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://direct.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Botanical.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Botanical.png-be8d9ff3cd415d3949715fb1616c9f3c.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Botanical.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Quill.png-853cee2d3b901644c6b4ff896446fd63.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Quill.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Turn.png-d5e5aae25c15f4bc54817b65fb28bea9.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Turn.png-d5e5aae25c15f4bc54817b65fb28bea9.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Turn.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/Cuts.png-3de12d9c78fe47de4a81b85abffa1be4.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://Cuts.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/direct.png-1aa542bc3bf801c121176dfe73d02211.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/direct.png-1aa542bc3bf801c121176dfe73d02211.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://direct.png.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Unable to open file: res://.godot/imported/crown.png-d0055852a3432e3ab2e8ae2fecfe0c86.ctex.
+   at: _load_data (scene/resources/compressed_texture.cpp:45)
+ERROR: Failed loading resource: res://.godot/imported/crown.png-d0055852a3432e3ab2e8ae2fecfe0c86.ctex.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://crown.png.
+   at: _load (core/io/resource_loader.cpp:317)
+SCRIPT ERROR: Parse Error: Could not preload resource file "res://chapters/Station.otf".
+          at: GDScript::reload (res://chapters/story.gd:3)
+SCRIPT ERROR: Parse Error: Could not resolve class "res://main.gd".
+          at: GDScript::reload (res://chapters/story.gd:1)
+ERROR: Failed to load script "res://chapters/story.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)

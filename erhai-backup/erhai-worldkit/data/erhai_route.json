@@ -1,0 +1,12 @@
+{
+  "route_id": "erhai_loop_main_v1",
+  "style_profile": "res://data/style_profile.json",
+  "segments": [
+    {"id":"cafe_start","type":"town_edge","next":["tree_road"],"anchors":["coffee_stop"]},
+    {"id":"tree_road","type":"tree_shade_road","next":["lakeside_boardwalk"],"anchors":["park_bench","wind_stop"]},
+    {"id":"lakeside_boardwalk","type":"lake_edge","next":["cangshan_view","town_stop"],"anchors":["lake_rock","photo_point"]},
+    {"id":"cangshan_view","type":"mountain_view","next":["town_stop"],"anchors":["lookout"]},
+    {"id":"town_stop","type":"town_edge","next":["station_arrival"],"anchors":["coffee_stop","street_stop"]},
+    {"id":"station_arrival","type":"station","next":[],"anchors":["disembark"]}
+  ]
+}
