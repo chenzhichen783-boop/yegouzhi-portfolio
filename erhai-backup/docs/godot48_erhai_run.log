@@ -1,0 +1,23 @@
+GODOT_VERSION
+4.8.stable.official.6b1d9928d
+
+ERHAI_4_8_RUN
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PROXY willows [P: (-2.720072, 0.55941, -47.83088), S: (13.21863, 8.787098, 75.04785)]
+PROXY sedges [P: (0.364905, -1.071221, -41.25045), S: (8.873492, 1.808545, 68.35002)]
+CLOUD VOLUMES 6 48360 triangles
+GROVE 164
+TRELLIS2 Willow 141200
+BANK 45 planted groups, 11 maple positions
+Ink marks 165
+READY meshes=115 ink_surfaces=95 renderer=gl_compatibility
+CLEARED 27 clumps
+DECK boards=153 posts=26 length=32.7422606050968
+INSTANCED Cafe [P: (-5.278696, -0.016613, -5.36), S: (10.28137, 5.046603, 8.22)]
+INSTANCED Inn [P: (-4.665876, 0.0, -6.0), S: (9.225352, 10.23999, 8.196596)]
+INSTANCED Court [P: (-5.372676, -0.7575, -8.765), S: (10.74535, 8.15749, 9.890789)]
+INSTANCED Landing [P: (-1.18, -1.0, -0.02), S: (2.36, 1.713, 6.08)]
+INSTANCED FishingBoat [P: (-1.076177, -0.279018, -2.635981), S: (2.158661, 1.615458, 5.268318)]
+CHAPTER 0 风来咖啡 (-1.64, 1.54, -6.84)
+CHAPTERS READY 11
