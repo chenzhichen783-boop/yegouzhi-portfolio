@@ -1,0 +1,7 @@
+GODOT_VERSION
+4.8.stable.official.6b1d9928d
+
+PROXY_POSE_RUN
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PROXY_POSE_GATE PASS checks={ "male_pelvis_to_seat": true, "male_hands_to_handlebar": true, "male_feet_to_pedals": true, "girl_pelvis_to_rear_seat": true, "girl_hands_to_waist": true, "camera_space": true }
