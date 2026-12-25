@@ -271,3 +271,15 @@
 | 14篇原文/12部影片/18条配乐 | 有历史记录 | works.json、archive/catalog.json、plates 数据直接存在 | fulltest 通过 | 当前工程有 |
 
 这张表把“做过/记录过”和“当前 Release 中可证实”分开，避免再把旧版本内容当成最新版已完成。
+
+## 16. 阳台光影资源包的实际内容
+
+本轮另外下载并检查 balcony-light-complete.tar.gz：
+
+- SHA-256：82713ce3afaf9643d2445200c317393c0e6f2736dd19d025b87f44257a2e8087
+- 压缩包内容实际只有 rain/ 和 plates/ 两组资源。
+- plates/ 包含 cover、pages、pass、closed/open/crane、morning/evening/midnight 等纸页/作品资源。
+- rain/ 是雨季送件图像资源。
+- 压缩包内没有 balcony-door、door-transition、lantern、water-lantern、letter、cat、fish 等命名资源，也没有阳台脚本或状态机。
+
+所以这个文件名虽然叫 balcony-light-complete.tar.gz，但不能据文件名推断其中已经有“阳台门、过门动画、花灯、来信”。实际文件清单不支持这个结论。
