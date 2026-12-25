@@ -188,3 +188,66 @@
 2. 阳台门/过门动画/花灯与花灯来信是否接入状态机；
 3. 每个作品对应的动画、音乐和触发节点；
 4. 手机浏览器从书房走到夜车的连续可玩证据。
+
+## 14. GitHub Release Godot 源码与自动化路线核验（本轮已执行）
+
+本轮已从公开 Release 下载并校验完整源码包：
+
+- Release：paper-tide-godot-4.8-night-train-media-v1
+- 文件：paper-tide-godot-4.8-source-complete.zip
+- SHA-256：c5e587f3ddfe4f91c5dec2869915b47e5525d3bd3dbf486676b6080a1ffc165b
+- 运行引擎：Godot 4.8.stable.official.6b1d9928d
+- 另有书房资源包 study-room.tar.gz，SHA-256：ab20c84eb56fdf61b13c6891250f18bfacc7177ffd51265347f3bae2dfbbfdaf
+
+### 14.1 Godot 源码中已经明确实现的书房/路线内容
+
+直接检查 game/room.gd、game/travel.gd、game/library.gd、game/station.gd、game/works.json、game/plates/books.json、game/archive/catalog.json：
+
+- 书房六面图 room0.jpg–room5.jpg，拖动环顾。
+- 书房顶部“藏书票 / 纸潮·漫游 / 读诗”入口。
+- 书桌、回廊、西窗四册、后窗、侧室、阳台、巷口、便利店、湖岸、石阶、冬树下《碑》、栈桥、乌篷船、自行车、隧道。
+- 抽屉逻辑：晨光/暮色/月夜三张试页；抽屉展开后进入纸廊。
+- 纸廊逻辑：pass0.webp–pass10.webp；向上靠近纸鹤；纸鹤触发“带月光回西窗”；记录 folded/print/moon。
+- 阳台逻辑：travel.gd 明确有 porch 位置、下楼到 lane 的路径和 porch 的“擦开雨窗”交互。
+- 夜车逻辑：side/wing 侧室、车票、站台、车门、登车、trip 42 秒行车段。
+- 作品数据：works.json 共 14 篇；lines.json 共 14 组原文；books.json 共 14 组；archive/catalog.json 记录 12 部影片和 18 条配乐。
+- 《碑》是第 14 个文本，支持点火/划水/翻句逻辑。
+- 书房资源包中实际存在 closed.webp、open.webp、crane.webp、pass0.webp–pass10.webp 等文件。
+
+### 14.2 自动化核验结果
+
+在同一 Release 源码上实际执行：
+
+- check_routes.gd：退出码 0。
+  - 通过书房→阳台→巷口→便利店→湖岸→栈桥→乌篷船；
+  - 通过三次船上停靠；
+  - 通过上山读《碑》；
+  - 通过纸鹤/雨窗/白气/蒲公英/萤石/乌鸦/积水/云遮月等交互；
+  - 通过自行车、隧道倒片；
+  - 通过侧室→车站→回书房；
+  - 通过夜车车厢报纸、七号灯谜、红围巾回程。
+- check_full.gd：退出码 0。
+  - 972 幅诗歌关键帧；
+  - 12 部影片；
+  - 18 条配乐；
+  - 14 篇文本；
+  - 3 张纸廊试页；
+  - 旧存档合并和重新载入；
+  - Failures: 0。
+
+这两项是源码级/无头自动化通过，不等于手机视觉实机已通过。
+
+### 14.3 当前源码中没有找到的具体对象
+
+对当前 Release 的 game/*.gd、game/*.json、game/*.tscn 逐项检索：
+
+- 能找到：抽屉、纸鹤、阳台、门、月光。
+- 未找到独立源码对象/中文字符串：猫、纸鱼、花灯、水面花灯、花灯来信、收音机。
+- 因此不能把这些内容写成“已在当前 Godot 最终工程中实现”。它们目前只有旧 HTML/对话/资源包证据，或可能被压进未命名二进制/图片中，尚未建立可核对的工程映射。
+- “门”目前可确认的是夜车站台的车门和侧室/阳台路线入口；不能据此自动推断已经有“阳台推门过门动画”。
+
+### 14.4 版本结论
+
+- 当前 Godot Release 的自动化基础路线是完整可运行的：路线和 fulltest 均通过。
+- 用户点名的“猫反馈、纸鱼点击、花灯/来信、阳台推门过门动画”不能从当前源码证实，属于明确缺口，不是我可以用旧网页内容代替的完成项。
+- 下一步应只做这四项的 Release 二进制/资源映射和图形窗口验证；找不到映射就标为未同步，而不是继续写大纲或把旧 HTML 冒充最终版。
