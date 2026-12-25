@@ -1,1 +1,43 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>纸潮 · 完整试玩</title><style>html,body{margin:0;height:100%;background:#0b1020;color:#f5e5c5;font-family:serif}#s{position:fixed;inset:0;display:grid;place-items:center;letter-spacing:.12em}</style></head><body><div id="s">正在载入《纸潮》完整试玩…</div><script>(async()=>{try{const a=[];for(let i=0;i<6;i++){const r=await fetch('paper-tide-complete-parts/part-'+String(i).padStart(3,'0')+'.txt',{cache:'no-store'});if(!r.ok)throw Error('part '+i);a.push(await r.text());document.getElementById('s').textContent='正在载入… '+Math.round((i+1)/6*100)+'%'}document.open();document.write(a.join(''));document.close()}catch(e){document.getElementById('s').textContent='载入失败：'+e.message}})()</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>纸潮 · 完整试玩</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#f5e5c5;font-family:serif}
+#s{position:fixed;inset:0;display:grid;place-items:center;text-align:center;letter-spacing:.08em;padding:24px}
+#s small{display:block;margin-top:14px;color:#b9ad9d;letter-spacing:0}
+</style>
+</head>
+<body>
+<div id="s">正在载入《纸潮》完整试玩…<small>首次打开会整理资源，请不要关闭页面</small></div>
+<script>
+(async()=>{
+  const status=document.getElementById('s');
+  const fallback=()=>location.replace('../zhichao.html?from=paper-tide-fallback');
+  const timer=setTimeout(fallback,15000);
+  try{
+    const parts=[];
+    for(let i=0;i<6;i++){
+      status.innerHTML='正在载入《纸潮》完整试玩… '+Math.round((i/6)*100)+'%<small>正在准备书房场景</small>';
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),7000);
+      const response=await fetch('paper-tide-complete-parts/part-'+String(i).padStart(3,'0')+'.txt',{cache:'force-cache',signal:controller.signal});
+      clearTimeout(timeout);
+      if(!response.ok) throw Error('part '+i+' '+response.status);
+      parts.push(await response.text());
+    }
+    clearTimeout(timer);
+    document.open();
+    document.write(parts.join(''));
+    document.close();
+  }catch(error){
+    clearTimeout(timer);
+    status.innerHTML='整合页加载较慢，正在切换到书房试玩…<small>进入后可继续打开夜车侧室</small>';
+    setTimeout(fallback,300);
+  }
+})();
+</script>
+</body>
+</html>
