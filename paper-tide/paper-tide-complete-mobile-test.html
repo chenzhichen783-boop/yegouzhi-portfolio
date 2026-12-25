@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>纸潮 · 手机渲染测试版</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#f5e5c5;font-family:serif}
+#loader{position:fixed;inset:0;display:grid;place-items:center;text-align:center;letter-spacing:.08em;padding:24px;z-index:99999}
+#loader small{display:block;margin-top:14px;color:#b9ad9d;letter-spacing:0}
+</style>
+</head>
+<body>
+<div id="loader">正在准备《纸潮》手机渲染测试版…<small>正在读取 Water 前 HTML 整合内容</small></div>
+<script>
+(async()=>{
+  const loader=document.getElementById('loader');
+  try{
+    const parts=[];
+    for(let i=0;i<6;i++){
+      loader.innerHTML='正在读取整合内容… '+Math.round(i/6*100)+'%<small>请保持页面打开</small>';
+      const r=await fetch('paper-tide-complete-parts/part-'+String(i).padStart(3,'0')+'.txt',{cache:'no-store'});
+      if(!r.ok) throw Error('part '+i+' '+r.status);
+      parts.push(await r.text());
+    }
+    let page=parts.join('');
+    const canvas='<canvas id="room" tabindex="0" aria-label="文学居所。拖动环顾，点地面行走，方向键移动，回车沿路前行。"></canvas>';
+    const status='<div id="paper-tide-render-status" role="status">正在启动场景渲染…</div>';
+    page=page.replace(canvas,canvas+status);
+    page=page.replace('</head>','<style id="paper-tide-render-debug-css">#paper-tide-render-status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;max-width:84vw;padding:12px 16px;border:1px solid #ffdda088;border-radius:10px;background:#071424dd;color:#ffe9bf;font:14px/1.6 sans-serif;text-align:center;white-space:pre-wrap;pointer-events:none}#paper-tide-render-status.error{background:#3b1515ee;border-color:#ff8b7a;color:#ffe0d7}</style></head>');
+    page=page.replace('<title>纸潮 · 文学居所　离线版</title>','<title>纸潮 · 文学居所　手机渲染测试版</title>');
+    page=page.replace('setBudget(D){b=475e3*D*D}','setBudget(D){b=180e3*D*D}');
+    const init='cs=Nn.getContext("webgl2",{antialias:!1,alpha:!1,powerPreference:"high-performance"}),na=cs?new Pu({canvas:Nn,context:cs,antialias:!1,alpha:!1}):Ig(Yn,Nn);na.outputColorSpace=Xs;';
+    const guarded='cs=Nn.getContext("webgl2",{antialias:!1,alpha:!1,powerPreference:"high-performance"}),na=null;var __paperTideRendererMode=cs?"WebGL2":"Canvas 2D fallback";try{na=cs?new Pu({canvas:Nn,context:cs,antialias:!1,alpha:!1}):Ig(Yn,Nn);na.outputColorSpace=Xs}catch(__paperTideRendererError){var __paperTideStatus=document.getElementById("paper-tide-render-status");if(__paperTideStatus){__paperTideStatus.className="error";__paperTideStatus.textContent=__paperTideRendererMode+" 初始化失败\\n"+(__paperTideRendererError?.message||__paperTideRendererError)}throw __paperTideRendererError}var __paperTideFrameReady=!1;function __paperTideRender(__paperTideScene,__paperTideCamera){try{na.render(__paperTideScene,__paperTideCamera);if(!__paperTideFrameReady){__paperTideFrameReady=!0;var __paperTideStatus=document.getElementById("paper-tide-render-status");if(__paperTideStatus){__paperTideStatus.textContent=__paperTideRendererMode;setTimeout(()=>__paperTideStatus.remove(),700)}}}catch(__paperTideFrameError){var __paperTideStatus=document.getElementById("paper-tide-render-status");if(__paperTideStatus){__paperTideStatus.className="error";__paperTideStatus.textContent=__paperTideRendererMode+" 首帧绘制失败\\n"+(__paperTideFrameError?.message||__paperTideFrameError)}throw __paperTideFrameError}};';
+    if(!page.includes(init)) throw Error('未找到渲染器初始化代码');
+    page=page.replace(init,guarded);
+    page=page.replace('na.render(i,me)','__paperTideRender(i,me)').replace('na.render(lr,me)','__paperTideRender(lr,me)');
+    document.open(); document.write(page); document.close();
+  }catch(e){
+    loader.className='error';
+    loader.innerHTML='测试版加载失败<small>'+String(e.message||e)+'</small>';
+  }
+})();
+</script>
+</body>
+</html>
