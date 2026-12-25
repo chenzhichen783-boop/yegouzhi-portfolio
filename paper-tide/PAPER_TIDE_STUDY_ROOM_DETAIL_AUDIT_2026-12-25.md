@@ -251,3 +251,23 @@
 - 当前 Godot Release 的自动化基础路线是完整可运行的：路线和 fulltest 均通过。
 - 用户点名的“猫反馈、纸鱼点击、花灯/来信、阳台推门过门动画”不能从当前源码证实，属于明确缺口，不是我可以用旧网页内容代替的完成项。
 - 下一步应只做这四项的 Release 二进制/资源映射和图形窗口验证；找不到映射就标为未同步，而不是继续写大纲或把旧 HTML 冒充最终版。
+
+## 15. 点名功能逐项交叉表
+
+| 用户点名功能 | 对话/旧 HTML 证据 | 当前 Godot Release 证据 | 自动化结果 | 结论 |
+|---|---|---|---|---|
+| 拉开书桌抽屉 | 有；旧 HTML 有“拉开抽屉” | library.gd 有 drawer 状态；closed/open/crane.webp 在 game/plates | fulltest 通过 3 张纸廊试页 | 当前工程有 |
+| 千纸鹤 | 有；旧 HTML 有“纸鹤带月光” | travel.gd 有 book 交互；library.gd fold() 记录纸鹤；crane.webp 存在 | route/full 通过 book 交互 | 当前工程有 |
+| 月光涨潮/水面涟漪 | 有；旧 HTML 有月光涨潮和水面涟漪 | travel.gd 有 nightfall、water shader、ripple；library.gd 记录 moon | route/full 通过相关路线 | 当前工程有 |
+| 阳台路线 | 有；旧 HTML 有去阳台 | travel.gd 有 porch、下楼 lane、雨窗交互 | route 通过 porch→lane | 当前工程有 |
+| 阳台新增门 | 有对话记录和 door.png 参考图 | 未见独立 balcony-door 节点、动画或状态映射 | 未单独测试 | 资源/设计有，最终接入未证实 |
+| 推门/过门动画 | 有对话记录 | 未见 balcony transition 动画资源或调用 | 未单独测试 | 未证实，不能算完成 |
+| 猫咪动作反馈 | 有旧 HTML“摸摸猫”文案 | game 源码无猫对象/中文映射，Release 文件名也无猫资产 | 未单独测试 | 未同步或未映射 |
+| 夜晚纸鱼点击 | 有旧 HTML“轻触水面，看看纸鱼”文案 | game 源码无纸鱼对象/点击处理，Release 文件名无鱼资产 | 未单独测试 | 未同步或未映射 |
+| 花灯/水面花灯倒影 | 有对话和资源记录 | game 源码无花灯/lantern 对象；水面 shader 只证明水面材质，不证明花灯 | 未单独测试 | 未同步或未映射 |
+| 花灯上的来信 | 有对话记录 | game 源码无 letter/来信对象和触发状态 | 未单独测试 | 未同步或未映射 |
+| 收音机 | 有旧 HTML源码对象 | 当前 Godot game 源码无收音机对象 | 未单独测试 | 未同步或未映射 |
+| 夜车侧室/车票/车门/登车 | 有旧 HTML和当前路线 | station.gd/ride.gd/trip.gd 有侧室、车门、登车和行车状态 | route/full 通过 | 当前工程有 |
+| 14篇原文/12部影片/18条配乐 | 有历史记录 | works.json、archive/catalog.json、plates 数据直接存在 | fulltest 通过 | 当前工程有 |
+
+这张表把“做过/记录过”和“当前 Release 中可证实”分开，避免再把旧版本内容当成最新版已完成。
