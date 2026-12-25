@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1727">
+<title>纸潮·洱海前4.4.1兼容试玩</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1727;color:#f4e5c5;font-family:Georgia,"Noto Serif SC",serif}
+body{display:flex;flex-direction:column}.top{height:58px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;background:#0e1d31;border-bottom:1px solid #b7965e;letter-spacing:2px}.top b{font-size:18px;font-weight:400}.top span{font-size:12px;color:#d4b475;letter-spacing:0}
+.scene{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#3f5160 0,#172a3a 42%,#0b1727 78%)}.scene:before{content:"";position:absolute;inset:0;opacity:.8;background:linear-gradient(150deg,transparent 38%,#5d463e 38.2%,#1a2735 42%,transparent 42.2%),linear-gradient(30deg,transparent 42%,#273d45 42.2%,#101b2b 53%,transparent 53.2%),repeating-linear-gradient(90deg,transparent 0 11%,#23384a 11.2% 11.5%,transparent 11.7% 23%)}.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(4,10,20,.2),rgba(4,10,20,.88))}.panel{position:absolute;z-index:2;left:6%;right:6%;bottom:6%;padding:18px 16px;background:rgba(7,18,32,.9);border:1px solid #b7965e;box-shadow:0 12px 30px #0008}.panel h1{font-size:27px;font-weight:400;margin:0 0 8px}.panel p{font-size:16px;line-height:1.6;margin:0 0 15px;color:#e6dcc5}.buttons{display:flex;gap:10px;flex-wrap:wrap}.btn{padding:10px 14px;border-radius:3px;border:1px solid #c5a767;background:#172a42;color:#f8e6bb;font:inherit}.btn.primary{background:#c5a767;color:#132238}.hint{position:absolute;z-index:3;top:18px;left:50%;transform:translateX(-50%);font-size:12px;padding:7px 10px;background:#261f24dd;border:1px solid #92784f;color:#f1d79f;white-space:nowrap}.bottom{height:64px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#bca574;letter-spacing:.6px}
+</style>
+</head>
+<body>
+<header class="top"><b>纸潮 · 洱海前基线</b><span id="state">书房</span></header>
+<main class="scene"><div class="hint">GitHub兼容试玩版 · 不依赖WebGL2</div><section class="panel"><h1 id="title">书房</h1><p id="desc">从书房开始。打开抽屉，找到旧火车票，进入夜车。</p><div class="buttons" id="buttons"></div></section></main>
+<footer class="bottom">洱海接入前 Godot 4.4.1 基线 · 书房与夜车路线</footer>
+<script>
+const S={
+room:{t:"书房",d:"从书房开始。打开抽屉，找到旧火车票，进入夜车。",b:[["打开抽屉","drawer",1]]},
+drawer:{t:"书房 · 抽屉",d:"抽屉里有一张旧火车票。翻面后出现“旧去洱海边”。",b:[["翻看车票","ticket",1],["返回书房","room",0]]},
+ticket:{t:"旧火车票",d:"车票已记录。夜车站入口开启。",b:[["前往夜车站","station",1],["返回书房","room",0]]},
+station:{t:"夜车站",d:"站台安静，夜车即将进站。",b:[["进入夜车车厢","train",1],["返回书房","room",0]]},
+train:{t:"夜车车厢",d:"车厢内部已进入。可以查看侧室、偶遇与借火设定。",b:[["查看车厢互动","encounter",1],["返回夜车站","station",0]]},
+encounter:{t:"吸烟处 · 偶遇",d:"这里是洱海前基线记录的车厢偶遇与借火节点。",b:[["回到车厢","train",1],["回到书房","room",0]]}
+};
+function show(k){let s=S[k];document.getElementById("title").textContent=s.t;document.getElementById("desc").textContent=s.d;document.getElementById("state").textContent=s.t;let el=document.getElementById("buttons");el.innerHTML="";s.b.forEach(x=>{let b=document.createElement("button");b.className="btn"+(x[2]?" primary":"");b.textContent=x[0];b.onclick=()=>show(x[1]);el.appendChild(b)})}show("room");
+</script>
+</body>
+</html>
