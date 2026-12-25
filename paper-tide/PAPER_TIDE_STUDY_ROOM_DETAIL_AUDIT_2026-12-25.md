@@ -283,3 +283,8 @@
 - 压缩包内没有 balcony-door、door-transition、lantern、water-lantern、letter、cat、fish 等命名资源，也没有阳台脚本或状态机。
 
 所以这个文件名虽然叫 balcony-light-complete.tar.gz，但不能据文件名推断其中已经有“阳台门、过门动画、花灯、来信”。实际文件清单不支持这个结论。
+
+
+## 版本判断
+
+本文件按《纸潮》时间线规则执行：同一内容以时间最晚的完整工程、Release 或交付文件为最新版；旧网页、旧截图和旧对话只保留为历史追溯，不覆盖更晚工程文件。规则文件：PAPER_TIDE_VERSION_TIMELINE_RULE_2026-12-25.md。
