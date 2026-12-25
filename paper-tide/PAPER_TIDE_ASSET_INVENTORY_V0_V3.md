@@ -45,3 +45,11 @@
 - 9df4351是GitHub中zhichao.html的内容提交，不是完整源工程ZIP的上传提交。
 - 完整源工程通过独立Release归档，当前作为V0资产的恢复载体和V2迁移载体登记。
 - 文件存在、迁移存在和运行验收不等价。
+## V0运行核验更新
+
+- 完整源工程ZIP SHA-256已复核一致：c5e587f3ddfe4f91c5dec2869915b47e5525d3bd3dbf486676b6080a1ffc165b。
+- 包内game/project.godot已读取，主场景为res://ride.tscn。
+- Godot 4.8.稳定版已完成资源重新导入，生成436个.imported资源。
+- Godot 4.8无窗口启动运行错误计数为0。
+- V0当前状态：工程结构和资源导入已通过，交互、视觉、手机/Web和完整主流程仍待实测。
+- 对应报告：PAPER_TIDE_V0_RUNTIME_AUDIT.md。
