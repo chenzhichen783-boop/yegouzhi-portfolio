@@ -14,9 +14,8 @@
 <div class="center"><h1 id="title">星球内部</h1><p id="subtitle">三个记忆子星团围绕共同中心</p></div><div class="mode" id="modeLabel">选择一个记忆子星团</div>
 <div class="bottom"><button class="back" id="back">返回三个子星团</button><div class="hint" id="hint">先选择照片，再进入照片星带</div><div class="choices"><button id="photoBtn" class="active">照片</button><button disabled>文字</button><button disabled>纪念品</button></div></div>
 </div></main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'three';
+<script src="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.min.js"></script>
+<script>
 const canvas=document.querySelector('#scene'),app=document.querySelector('#app'),stateName=document.querySelector('#stateName'),stateSub=document.querySelector('#stateSub'),title=document.querySelector('#title'),subtitle=document.querySelector('#subtitle'),modeLabel=document.querySelector('#modeLabel'),hint=document.querySelector('#hint'),photoBtn=document.querySelector('#photoBtn'),back=document.querySelector('#back');
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x050812,.035);const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);camera.position.set(0,.3,8);const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;const root=new THREE.Group();scene.add(root);scene.add(new THREE.AmbientLight(0x6b7f9b,1.2));const point=new THREE.PointLight(0xf5ddbd,4,14);point.position.set(0,0,1);scene.add(point);
 const colors={photo:0x73d8dc,text:0xb69fdf,keepsake:0xe1ae72,warm:0xf5eddf};
