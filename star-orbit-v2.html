@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>星云球体 · 粒子动效验证</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #02040c; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; touch-action: none; }
+    #app { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 47%, #101427 0%, #050813 34%, #010208 75%); }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .nebula { position: absolute; inset: -28%; pointer-events: none; opacity: .38; mix-blend-mode: screen; filter: blur(34px); transform: rotate(-16deg); }
+    .nebula::before, .nebula::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+    .nebula::before { background: radial-gradient(ellipse at 24% 76%, rgba(20,166,221,.32), transparent 24%), radial-gradient(ellipse at 79% 25%, rgba(115,50,198,.24), transparent 23%), radial-gradient(ellipse at 48% 52%, rgba(211,64,182,.12), transparent 31%); animation: driftA 22s ease-in-out infinite alternate; }
+    .nebula::after { background: radial-gradient(ellipse at 78% 82%, rgba(255,160,71,.20), transparent 18%), radial-gradient(ellipse at 14% 24%, rgba(39,127,205,.18), transparent 22%); animation: driftB 29s ease-in-out infinite alternate; }
+    @keyframes driftA { to { transform: translate3d(5%, -3%, 0) rotate(7deg) scale(1.05); } }
+    @keyframes driftB { to { transform: translate3d(-4%, 5%, 0) rotate(-6deg) scale(1.08); } }
+    #hint { position: absolute; z-index: 3; bottom: calc(20px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: rgba(218,224,255,.56); font-size: 12px; letter-spacing: .18em; opacity: 1; transition: opacity 1.8s ease; pointer-events: none; }
+    #hint.hide { opacity: 0; }
+    #status { position: absolute; top: 12px; right: 13px; z-index: 3; color: rgba(190,210,255,.28); font: 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main id="app"><div class="nebula"></div><div id="status"></div><div id="hint">双指缩放 · 拖动旋转</div></main>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+    const app = document.querySelector('#app');
+    const status = document.querySelector('#status');
+    const hint = document.querySelector('#hint');
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    app.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+    camera.position.set(0, .02, 6.8);
+    const world = new THREE.Group();
+    world.rotation.set(-.08, -.18, .02);
+    scene.add(world);
+
+    const clock = new THREE.Clock();
+    let elapsed = 0, pixelRatio = Math.min(window.devicePixelRatio || 1, 1.45), frameMs = 16.7, frameCount = 0;
+    const params = { mainParticles: 88000, asteroidParticles: 9000, backgroundParticles: 3400, orbitSpeed: .19, breatheSeconds: 8.2 };
+
+    const particleVertex = `
+      uniform float uTime;
+      uniform float uBreath;
+      uniform float uSpin;
+      uniform float uPixelRatio;
+      uniform float uPointScale;
+      attribute vec3 aBase;
+      attribute float aSeed;
+      attribute float aSize;
+      attribute vec3 aColor;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vDepth;
+      mat2 rot(float a){ float s=sin(a),c=cos(a); return mat2(c,-s,s,c); }
+      void main(){
+        vec3 p = aBase;
+        float r = length(p);
+        float breath = 1.0 + uBreath * (0.028 + 0.024 * sin(aSeed * 17.0));
+        p *= breath;
+        float swirl = uSpin * (0.16 + r * 0.30) + sin(uTime*.35 + aSeed*9.0)*.012;
+        p.xz = rot(swirl) * p.xz;
+        p.xy = rot(swirl * .18) * p.xy;
+        p += vec3(sin(uTime*.22+aSeed*31.0), cos(uTime*.19+aSeed*27.0), sin(uTime*.16+aSeed*19.0)) * (.004 + r*.006);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float perspective = uPointScale / max(1.0, -mv.z);
+        float tw = .82 + .22 * sin(uTime*(1.1+aSeed*.8) + aSeed*50.0);
+        gl_PointSize = clamp(aSize * perspective * tw * uPixelRatio, .65, 12.0);
+        vColor = aColor;
+        vTwinkle = tw;
+        vDepth = clamp((r-0.3)/1.8, 0.0, 1.0);
+      }
+    `;
+    const particleFragment = `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vDepth;
+      void main(){
+        vec2 p = gl_PointCoord - .5;
+        float d = length(p) * 2.0;
+        float core = smoothstep(1.0, .08, d);
+        float halo = smoothstep(1.0, .35, d) * .34;
+        if(core < .008) discard;
+        float alpha = core * (.72 + vTwinkle*.22) + halo;
+        gl_FragColor = vec4(vColor * (1.0 + halo*1.6), alpha);
+      }
+    `;
+
+    function rand(seed){ const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
+    function spherePoints(count, radius, mode='volume', seedOffset=1){
+      const pos = new Float32Array(count*3), seeds = new Float32Array(count), sizes = new Float32Array(count), colors = new Float32Array(count*3);
+      const cCyan = new THREE.Color('#54e9ff'), cGold = new THREE.Color('#ffb35f'), cPink = new THREE.Color('#d78bff'), cWhite = new THREE.Color('#fff0c9');
+      for(let i=0;i<count;i++){
+        const s = rand(i*1.73+seedOffset*11.1), t = rand(i*2.37+seedOffset*3.7), u = rand(i*4.11+seedOffset*7.3);
+        const z = 1 - 2*s, a = Math.PI*2*t, xy = Math.sqrt(Math.max(0,1-z*z));
+        let r = radius;
+        if(mode==='volume') r *= Math.pow(u, .34);
+        if(mode==='shell') r *= .93 + .11*u;
+        if(mode==='wisps') r *= 1.02 + u*.32;
+        let x = xy*Math.cos(a)*r, y = z*r, zz = xy*Math.sin(a)*r;
+        const warp = Math.sin(a*3.0 + z*5.0 + seedOffset)*.04 * (mode==='shell' ? 1 : .5);
+        x += warp * Math.cos(a); y += warp * .4; zz += warp * Math.sin(a);
+        pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=zz; seeds[i]=s+t+u;
+        sizes[i] = mode==='wisps' ? .7+u*2.1 : mode==='shell' ? .55+u*1.7 : .45+u*2.05;
+        const radial = Math.min(1, Math.sqrt(x*x+y*y+zz*zz)/radius);
+        let col = cGold.clone().lerp(cCyan, radial*.86);
+        const purplePatch = Math.max(0, 1 - Math.hypot(x+0.9, y+0.25)*1.35) * (0.55 + .45*rand(i+8));
+        col.lerp(cPink, purplePatch*.75);
+        if(radial<.42) col.lerp(cWhite, .28);
+        colors[i*3]=col.r; colors[i*3+1]=col.g; colors[i*3+2]=col.b;
+      }
+      return {pos,seeds,sizes,colors};
+    }
+    function makeParticles(data, pointScale, breatheScale=1){
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('aBase', new THREE.BufferAttribute(data.pos,3));
+      g.setAttribute('aSeed', new THREE.BufferAttribute(data.seeds,1));
+      g.setAttribute('aSize', new THREE.BufferAttribute(data.sizes,1));
+      g.setAttribute('aColor', new THREE.BufferAttribute(data.colors,3));
+      const m = new THREE.ShaderMaterial({ vertexShader:particleVertex, fragmentShader:particleFragment, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{uTime:{value:0},uBreath:{value:0},uSpin:{value:0},uPixelRatio:{value:pixelRatio},uPointScale:{value:pointScale}}, toneMapped:false });
+      const p = new THREE.Points(g,m); p.userData.breatheScale=breatheScale; world.add(p); return p;
+    }
+    const glowTexture = (()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,214,146,1)'); g.addColorStop(.16,'rgba(255,153,86,.72)'); g.addColorStop(.45,'rgba(103,177,255,.20)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
+    const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+    coreGlow.scale.set(4.7,4.7,1); coreGlow.position.z=-.32; world.add(coreGlow);
+    const mainVolume = makeParticles(spherePoints(52000,1.62,'volume',3), 22, 1);
+    const mainShell = makeParticles(spherePoints(30000,1.63,'shell',13), 24, 1);
+    const mainWisps = makeParticles(spherePoints(6000,1.7,'wisps',31), 20, 1);
+
+    function asteroid(radius, colors, seed, pos){
+      const d=spherePoints(params.asteroidParticles,radius,'shell',seed);
+      for(let i=0;i<d.colors.length;i+=3){ const t=rand(i+seed); d.colors[i]=colors[0]*(.62+t*.38); d.colors[i+1]=colors[1]*(.62+t*.38); d.colors[i+2]=colors[2]*(.62+t*.38); }
+      const p=makeParticles(d,22,.38); p.position.copy(pos); return p;
+    }
+    const asteroidA=asteroid(.48,[.15,.83,1],77,new THREE.Vector3(-2.15,.72,.05));
+    const asteroidB=asteroid(.49,[.74,.25,1],101,new THREE.Vector3(2.22,-.77,.05));
+
+    function orbitLine(){
+      const pts=[]; for(let i=0;i<=260;i++){ const a=i/260*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(a)*2.95, Math.sin(a)*1.12-.02, -.02)); }
+      const g=new THREE.BufferGeometry().setFromPoints(pts); const m=new THREE.LineBasicMaterial({color:0x9cc7dc,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}); const l=new THREE.Line(g,m); l.rotation.z=-.17; l.rotation.x=.1; world.add(l); return l;
+    }
+    orbitLine();
+
+    function background(){
+      const count=params.backgroundParticles, pos=new Float32Array(count*3), seeds=new Float32Array(count), sizes=new Float32Array(count), colors=new Float32Array(count*3);
+      for(let i=0;i<count;i++){ const a=rand(i*2.2), b=rand(i*4.9), c=rand(i*8.1); const theta=a*Math.PI*2, phi=Math.acos(2*b-1), r=11+c*8; pos[i*3]=Math.sin(phi)*Math.cos(theta)*r; pos[i*3+1]=Math.cos(phi)*r; pos[i*3+2]=Math.sin(phi)*Math.sin(theta)*r-4; seeds[i]=c; sizes[i]=.55+c*1.8; const col=new THREE.Color().setHSL(.53+c*.12,.55,.62+c*.3); colors.set([col.r,col.g,col.b],i*3); }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('aSeed',new THREE.BufferAttribute(seeds,1)); g.setAttribute('aSize',new THREE.BufferAttribute(sizes,1)); g.setAttribute('aColor',new THREE.BufferAttribute(colors,3));
+      const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uPixelRatio:{value:pixelRatio}},vertexShader:`uniform float uTime,uPixelRatio;attribute float aSeed,aSize;attribute vec3 aColor;varying vec3 vColor;void main(){vec3 p=position;p.x+=sin(uTime*.025+aSeed*9.)*.16;p.y+=cos(uTime*.02+aSeed*7.)*.12;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*(180./max(1.,-mv.z))*uPixelRatio,.35,4.);vColor=aColor;}`,fragmentShader:`varying vec3 vColor;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.15,d);if(a<.01)discard;gl_FragColor=vec4(vColor,a*.65);}`});
+      const p=new THREE.Points(g,m); p.renderOrder=-2; scene.add(p); return p;
+    }
+    const bg=background();
+
+    const pointers=new Map(); let lastX=0,lastY=0,lastDistance=0,dragging=false,velX=0,velY=0,zoomVelocity=0;
+    renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;}if(pointers.size===2){lastDistance=distance();}});
+    renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&dragging){const dx=e.clientX-lastX,dy=e.clientY-lastY;world.rotation.y+=dx*.004;world.rotation.x+=dy*.003;velY=dx*.004;velX=dy*.003;lastX=e.clientX;lastY=e.clientY;}else if(pointers.size===2){const d=distance();if(lastDistance){zoomVelocity+=(lastDistance-d)*.006;}lastDistance=d;}});
+    function distance(){const a=[...pointers.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+    function end(e){pointers.delete(e.pointerId);if(pointers.size<2)lastDistance=0;if(!pointers.size)dragging=false;} renderer.domElement.addEventListener('pointerup',end);renderer.domElement.addEventListener('pointercancel',end);
+
+    function resize(){ const w=innerWidth,h=innerHeight; camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(pixelRatio);renderer.setSize(w,h,false); }
+    addEventListener('resize',resize); resize();
+    setTimeout(()=>hint.classList.add('hide'),5200);
+    let last=performance.now();
+    function animate(now){ requestAnimationFrame(animate); const dt=Math.min(.05,(now-last)/1000); last=now; frameMs=frameMs*.95+dt*1000*.05; elapsed+=dt; frameCount++;
+      const breath=Math.sin((elapsed/params.breatheSeconds)*Math.PI*2)*.5+.5; const breathEase=breath*breath*(3-2*breath)-.5;
+      world.rotation.z += .0008; world.rotation.y += velY; world.rotation.x += velX; velY*=.94;velX*=.94;
+      zoomVelocity*=.86; camera.position.z=THREE.MathUtils.clamp(camera.position.z+zoomVelocity,4.25,9.0);
+      for(const p of [mainVolume,mainShell,mainWisps]){p.material.uniforms.uTime.value=elapsed;p.material.uniforms.uBreath.value=breathEase;p.material.uniforms.uSpin.value=elapsed*.19;}
+      asteroidA.material.uniforms.uTime.value=elapsed;asteroidB.material.uniforms.uTime.value=elapsed;asteroidA.material.uniforms.uBreath.value=breathEase*.38;asteroidB.material.uniforms.uBreath.value=breathEase*.38;asteroidA.material.uniforms.uSpin.value=elapsed*.5;asteroidB.material.uniforms.uSpin.value=-elapsed*.43;
+      const orbit=elapsed*params.orbitSpeed; asteroidA.position.set(Math.cos(orbit)*2.95,Math.sin(orbit)*1.12-.02,.05); asteroidB.position.set(Math.cos(orbit+Math.PI)*2.95,Math.sin(orbit+Math.PI)*1.12-.02,.05);
+      bg.material.uniforms.uTime.value=elapsed;
+      if(frameCount%45===0){ if(frameMs>23&&pixelRatio>.8){pixelRatio=Math.max(.8,pixelRatio-.1);resize();}else if(frameMs<16&&pixelRatio<Math.min(devicePixelRatio||1,1.45)){pixelRatio=Math.min(Math.min(devicePixelRatio||1,1.45),pixelRatio+.05);resize();} status.textContent=`${Math.round(1000/frameMs)} FPS · ${Math.round(pixelRatio*100)}%`; for(const p of [mainVolume,mainShell,mainWisps,asteroidA,asteroidB])p.material.uniforms.uPixelRatio.value=pixelRatio; bg.material.uniforms.uPixelRatio.value=pixelRatio; }
+      renderer.render(scene,camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
