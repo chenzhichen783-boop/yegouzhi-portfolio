@@ -111,7 +111,7 @@
         const warp = Math.sin(a*3.0 + z*5.0 + seedOffset)*.04 * (mode==='shell' ? 1 : .5);
         x += warp * Math.cos(a); y += warp * .4; zz += warp * Math.sin(a);
         pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=zz; seeds[i]=s+t+u;
-        sizes[i] = mode==='wisps' ? 1.2+u*3.2 : mode==='shell' ? 1.2+u*2.8 : .9+u*3.5;
+        sizes[i] = mode==='wisps' ? .7+u*2.1 : mode==='shell' ? .55+u*1.7 : .45+u*2.05;
         const radial = Math.min(1, Math.sqrt(x*x+y*y+zz*zz)/radius);
         let col = cGold.clone().lerp(cCyan, radial*.86);
         const purplePatch = Math.max(0, 1 - Math.hypot(x+0.9, y+0.25)*1.35) * (0.55 + .45*rand(i+8));
@@ -130,14 +130,17 @@
       const m = new THREE.ShaderMaterial({ vertexShader:particleVertex, fragmentShader:particleFragment, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{uTime:{value:0},uBreath:{value:0},uSpin:{value:0},uPixelRatio:{value:pixelRatio},uPointScale:{value:pointScale}}, toneMapped:false });
       const p = new THREE.Points(g,m); p.userData.breatheScale=breatheScale; world.add(p); return p;
     }
-    const mainVolume = makeParticles(spherePoints(52000,1.62,'volume',3), 320, 1);
-    const mainShell = makeParticles(spherePoints(30000,1.63,'shell',13), 320, 1);
-    const mainWisps = makeParticles(spherePoints(6000,1.7,'wisps',31), 300, 1);
+    const glowTexture = (()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,214,146,1)'); g.addColorStop(.16,'rgba(255,153,86,.72)'); g.addColorStop(.45,'rgba(103,177,255,.20)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
+    const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+    coreGlow.scale.set(4.7,4.7,1); coreGlow.position.z=-.32; world.add(coreGlow);
+    const mainVolume = makeParticles(spherePoints(52000,1.62,'volume',3), 22, 1);
+    const mainShell = makeParticles(spherePoints(30000,1.63,'shell',13), 24, 1);
+    const mainWisps = makeParticles(spherePoints(6000,1.7,'wisps',31), 20, 1);
 
     function asteroid(radius, colors, seed, pos){
       const d=spherePoints(params.asteroidParticles,radius,'shell',seed);
       for(let i=0;i<d.colors.length;i+=3){ const t=rand(i+seed); d.colors[i]=colors[0]*(.62+t*.38); d.colors[i+1]=colors[1]*(.62+t*.38); d.colors[i+2]=colors[2]*(.62+t*.38); }
-      const p=makeParticles(d,235,.38); p.position.copy(pos); return p;
+      const p=makeParticles(d,22,.38); p.position.copy(pos); return p;
     }
     const asteroidA=asteroid(.48,[.15,.83,1],77,new THREE.Vector3(-2.15,.72,.05));
     const asteroidB=asteroid(.49,[.74,.25,1],101,new THREE.Vector3(2.22,-.77,.05));
