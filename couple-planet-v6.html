@@ -45,7 +45,7 @@ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);g
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
 const loc={aPos:gl.getAttribLocation(prog,'aPos'),aColor:gl.getAttribLocation(prog,'aColor'),aSize:gl.getAttribLocation(prog,'aSize'),aSeed:gl.getAttribLocation(prog,'aSeed'),uVP:gl.getUniformLocation(prog,'uVP'),uModel:gl.getUniformLocation(prog,'uModel'),uTime:gl.getUniformLocation(prog,'uTime'),uBurst:gl.getUniformLocation(prog,'uBurst'),uFocus:gl.getUniformLocation(prog,'uFocus'),uOpacity:gl.getUniformLocation(prog,'uOpacity'),uScale:gl.getUniformLocation(prog,'uScale')};
 function mat4(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])}
-function mul(a,b){const o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c+r*4]=a[r*4]*b[c]+a[r*4+1]*b[c+4]+a[r*4+2]*b[c+8]+a[r*4+3]*b[c+12];return o}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
 function perspective(fov,asp,n,f){const t=1/Math.tan(fov/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o}
 function rotX(a){const o=mat4(),c=Math.cos(a),s=Math.sin(a);o[5]=c;o[6]=s;o[9]=-s;o[10]=c;return o}
 function rotY(a){const o=mat4(),c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[8]=s;o[10]=c;return o}
